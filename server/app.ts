@@ -8,3 +8,13 @@ import * as z from 'zod';
 const app = express()
 const port = 5000
 dotenv.config({ path: __dirname+'/.env' });
+const conn_string:any = process.env.CONN_STRING
+
+// Builds the mongo client
+const client = new MongoClient(conn_string, {
+    serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true
+    }
+})
