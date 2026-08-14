@@ -1,4 +1,4 @@
-import express, { json } from 'express';
+import express, { json, type Request, type Response } from 'express';
 import * as dotenv from "dotenv";
 import session from 'express-session';
 import { MongoClient, ServerApiVersion } from 'mongodb';
@@ -19,5 +19,22 @@ const client = new MongoClient(conn_string, {
         version: ServerApiVersion.v1,
         strict: true,
         deprecationErrors: true
+    }
+})
+
+// Defines the root url
+app.get("/", async (req:Request, res:Response) => {
+    try {
+        // Tries to connect to the database
+        await client.connect()
+
+        // Sends a response
+        res.send({message: "Successfully connected"})
+    } catch (error) {
+        // Sends the response with an error
+        res.send({message: error})
+    } finally {
+        // Closes the client
+        client.close()
     }
 })
