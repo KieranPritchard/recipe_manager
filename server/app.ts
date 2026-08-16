@@ -99,6 +99,44 @@ app.get("/users/:id/", async (req:Request, res:Response) => {
     }
 })
 
+// Endpoint to add a user
+app.post("/users/", async (req:Request, res:Response) => {
+    // Defines the schema to be used
+    const NewUser = z.object({
+        email: z.email().toLowerCase(),
+        displayName: z.string().min(1),
+        passwordHash: z.string().min(1)
+    })
+
+    // Parses the result
+    const result = NewUser.safeParse(req.body)
+
+    // Checks if the result was successful
+    if (!result.success) {
+        res.send({message: result.error})
+    } else {
+        // Stores the database to be used
+        const database = client.db("recipe_manager")
+
+        // Stores the users collection
+        const users = database.collection("users")
+
+        // Creates document for new user
+        const now = new Date();
+        const newUser = {
+            ...result.data,
+            createdAt: now,
+            updatedAt: now,
+        }
+
+        // Inserts one user into
+        const insertResult = await users.insertOne(newUser)
+
+        // Sends a response
+        res.status(201).json({ _id: insertResult.insertedId, ...newUser });
+    }
+})
+
 app.listen(port, () => {
     console.log(`App listening at http://localhost:${port}`);
 });
