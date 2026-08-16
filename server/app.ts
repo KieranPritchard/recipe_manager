@@ -1,7 +1,7 @@
 import express, { json, type Request, type Response } from 'express';
 import * as dotenv from "dotenv";
 import session from 'express-session';
-import { MongoClient, ServerApiVersion } from 'mongodb';
+import { MongoClient, ServerApiVersion, ObjectId } from 'mongodb';
 import * as z from 'zod';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
@@ -65,6 +65,38 @@ app.get("/users", async (req: Request, res: Response) => {
 
     // Returns a response with all of the users
     res.send({users: allUsers})
+})
+
+// Endpoint to get a user by id
+app.get("/users/:id/", async (req:Request, res:Response) => {
+    // Stores the schema for validating the user input
+    const objectIdSchema = z
+        .string()
+        .refine(ObjectId.isValid, { message: 'Invalid ObjectId' })
+        .transform((val) => new ObjectId(val));
+
+    // Parses the id
+    const result = objectIdSchema.safeParse(req.params.id)
+
+    // Checks if the result was successful
+    if (!result.success) {
+        res.send({message: result.error})
+    } else {
+        // Stores the collection to query
+        const database = client.db("recipe_manager")
+
+        // Stores the users collection
+        const users = database.collection("users")
+
+        // Querys the database for the user
+        const foundUser = await users.findOne({_id: result.data})
+
+        if (!foundUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        res.json({ user: foundUser });
+    }
 })
 
 app.listen(port, () => {
