@@ -61,10 +61,10 @@ app.get("/users", async (req: Request, res: Response) => {
     const users = database.collection("users")
 
     // Querys the database
-    const allUsers = users.find()
+    const allUsers = await users.find().toArray()
 
     // Returns a response with all of the users
-    res.send({users: allUsers.toArray})
+    res.send({users: allUsers})
 })
 
 app.listen(port, () => {
