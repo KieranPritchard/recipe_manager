@@ -52,6 +52,21 @@ app.get("/", async (req: Request, res: Response) => {
     }
 })
 
+// Stores the get all users endpoint
+app.get("/users", async (req: Request, res: Response) => {
+    // Stores the collection to query
+    const database = client.db("recipe_manager")
+
+    // Stores the users collection
+    const users = database.collection("users")
+
+    // Querys the database
+    const allUsers = users.find()
+
+    // Returns a response with all of the users
+    res.send({users: allUsers.toArray})
+})
+
 app.listen(port, () => {
     console.log(`App listening at http://localhost:${port}`);
 });
