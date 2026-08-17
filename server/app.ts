@@ -159,7 +159,7 @@ app.post("/users/", async (req:Request, res:Response) => {
         }
 
         // Creates the password hash
-        const hash = crypto.createHash("bcrypt")
+        const hash = crypto.createHash("sha256")
             .update(newUser.passwordHash)
             .digest("hex")
         
