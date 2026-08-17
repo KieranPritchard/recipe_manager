@@ -137,6 +137,60 @@ app.post("/users/", async (req:Request, res:Response) => {
     }
 })
 
+// Endpoint to get a user by id
+app.put("/users/:id/", async (req:Request, res:Response) => {
+    // Stores the schema for validating the user input
+    const objectIdSchema = z
+        .string()
+        .refine(ObjectId.isValid, { message: 'Invalid ObjectId' })
+        .transform((val) => new ObjectId(val));
+
+    // Defines the schema for the updated user
+    const user = z.object({
+        email: z.email().toLowerCase(),
+        displayName: z.string().min(1),
+        passwordHash: z.string().min(1)
+    })
+
+    // Parses the id and user information
+    const idValidationResult = objectIdSchema.safeParse(req.params.id)
+    const userValidationResult = user.safeParse(req.body)
+
+    // Checks if the result was successful
+    if (!idValidationResult.success && !userValidationResult.success) {
+        res.send({message: [idValidationResult.error, userValidationResult.error]})
+    } else if (!idValidationResult.success) {
+        res.send({message: idValidationResult.error})
+    } else if (!userValidationResult.success) {
+        res.send({message: userValidationResult.error})
+    } else {
+        // Stores the collection to query
+        const database = client.db("recipe_manager")
+
+        // Stores the users collection
+        const users = database.collection("users")
+
+        // Querys the database for the user
+        const filter = {_id: idValidationResult.data}
+
+        // Prepares the update document field
+        const now = new Date();
+        const updateDoc = {
+            $set: {
+                email: userValidationResult.data.email,
+                displayName: userValidationResult.data.displayName,
+                passwordHash: userValidationResult.data.passwordHash,
+                updatedAt: now
+            }
+        }
+
+        // Updates the user
+        const result = await users.updateOne(filter, updateDoc)
+
+        res.json({ user: result });
+    }
+})
+
 app.listen(port, () => {
     console.log(`App listening at http://localhost:${port}`);
 });
