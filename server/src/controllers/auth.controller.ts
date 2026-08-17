@@ -46,8 +46,10 @@ export const loginUser = async (req: Request, res: Response) => {
                 }
             }
     } catch (error) {
-        
+        // Sends an error result
+        res.status(500).send({message: error})
     } finally {
-
+        // Closes the client
+        client.close()
     }
 }
