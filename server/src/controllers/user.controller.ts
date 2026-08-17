@@ -109,3 +109,38 @@ export const updateUser = async (req: Request, res: Response) => {
         client.close()
     }
 }
+
+export const deleteUser = async (req:Request, res:Response) => {
+    try {
+        // Parses the id
+        const result = objectIdSchema.safeParse(req.params.id)
+
+        // Checks if the result was successful
+        if (!result.success) {
+            res.status(400).send({message: result.error})
+        } else {
+            // Stores the collection to query
+            const database = client.db("recipe_manager")
+
+            // Stores the users collection
+            const users = database.collection("users")
+
+            // Stores the query
+            const query = {_id: result.data}
+
+            // Deletes the data
+            const deleteResult = await users.deleteOne(query)
+
+            if (deleteResult.deletedCount === 1) {
+                res.status(204).send({message: "User successfully deleted"})
+            } else {
+                res.send({message: "User not found"})
+            }
+        }
+    } catch (error) {
+        // Sends an error result
+        res.status(500).send({message: error})
+    } finally {
+        client.close()
+    }
+}
