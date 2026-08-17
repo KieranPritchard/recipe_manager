@@ -1,11 +1,11 @@
 import * as dotenv from "dotenv";
 import { fileURLToPath } from 'url';
-import { dirname } from 'path';
+import { dirname, join } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-dotenv.config({ path: __dirname + '/.env' });
+dotenv.config({ path: join(__dirname, '..', '.env') });
 
 import express, { json, type Request, type Response, type Application } from 'express';
 import session from 'express-session';
@@ -21,7 +21,6 @@ app.use(express.json());
 app.use('/api', routes);
 
 // Loads the .env file from the same folder as this file
-dotenv.config({ path: __dirname + '/.env' });
 const conn_string: string = process.env.CONN_STRING ?? ""
 
 // Guards against a missing/misloaded .env so the error is obvious, not buried in a mongodb stack trace

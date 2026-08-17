@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Loads the .env file from the same folder as this file
-dotenv.config({ path: join(__dirname, '../.env') });
+dotenv.config({ path: join(__dirname, '../../.env') });
 const conn_string: string = process.env.CONN_STRING ?? ""
 
 // Builds the mongo client
