@@ -1,6 +1,8 @@
 import express, { json, type Request, type Response } from 'express';
 import { client } from "../config/db.js";
+import crypto from "crypto"
 import { objectIdSchema } from '../schemas/id.schema.js';
+import { NewUserSchema } from '../schemas/newUserSchema.schema.js';
 
 // Function to get all of the users
 export const getAllUsers = async (req: Request, res: Response) => {
@@ -47,6 +49,57 @@ export const getUserById = async (req: Request, res: Response) => {
             }
     
             res.status(200).json({ user: foundUser });
+        }
+    } catch (error) {
+        // Sends an error result
+        res.status(500).send({message: error})
+    } finally {
+        // Closes the client
+        client.close()
+    }
+}
+
+export const updateUser = async (req: Request, res: Response) => {
+    try {
+        // Parses the id and user information
+        const idValidationResult = objectIdSchema.safeParse(req.params.id)
+        const userValidationResult = NewUserSchema.safeParse(req.body)
+    
+        // Checks if the result was successful
+        if (!idValidationResult.success && !userValidationResult.success) {
+            // Sends back the validation errors
+            res.status(400).send({message: [idValidationResult.error, userValidationResult.error]})
+        } else if (!idValidationResult.success) {
+            // Sends back the validation errors
+            res.status(400).send({message: idValidationResult.error})
+        } else if (!userValidationResult.success) {
+            // Sends back the validation errors
+            res.status(400).send({message: userValidationResult.error})
+        } else {
+            // Stores the collection to query
+            const database = client.db("recipe_manager")
+    
+            // Stores the users collection
+            const users = database.collection("users")
+    
+            // Querys the database for the user
+            const filter = {_id: idValidationResult.data}
+    
+            // Prepares the update document field
+            const now = new Date();
+            const updateDoc = {
+                $set: {
+                    email: userValidationResult.data.email,
+                    displayName: userValidationResult.data.displayName,
+                    passwordHash: userValidationResult.data.passwordHash,
+                    updatedAt: now
+                }
+            }
+    
+            // Updates the user
+            const result = await users.updateOne(filter, updateDoc)
+    
+            res.status(200).json({ user: result });
         }
     } catch (error) {
         // Sends an error result
