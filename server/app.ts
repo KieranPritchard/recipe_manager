@@ -2,6 +2,7 @@ import express, { json, type Request, type Response } from 'express';
 import * as dotenv from "dotenv";
 import session from 'express-session';
 import { MongoClient, ServerApiVersion, ObjectId } from 'mongodb';
+import {MongoStore} from "connect-mongo"
 import * as z from 'zod';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
@@ -34,6 +35,24 @@ const client = new MongoClient(conn_string, {
         deprecationErrors: true
     }
 })
+
+// Sets up the session store
+app.use(session({
+    secret: process.env.SESSION_SECRET ?? "",
+    resave: false,
+    saveUninitialized: false,
+    store: MongoStore.create({
+        mongoUrl: process.env.CONN_STRING ?? "",
+        collectionName: 'sessions',
+        ttl: 60 * 60 * 24,
+    }), 
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production', // requires HTTPS
+        sameSite: 'lax',
+        maxAge: 1000 * 60 * 60 * 24
+    }
+}))
 
 // Defines the root url
 app.get("/", async (req: Request, res: Response) => {
