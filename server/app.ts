@@ -262,6 +262,64 @@ app.delete("/users/:id/", async (req:Request, res:Response) => {
     }
 })
 
+// Endpoint to allow the user to sign into the app
+app.post("/login/", async (req:Request, res:Response) => {
+    // Defines the password schema
+    const passwordSchema = z.string()
+        .min(8, { message: "Password must be at least 8 characters long." })
+        .max(20, { message: "Password cannot exceed 20 characters." })
+        .regex(/[A-Z]/, { message: "Password must contain at least one uppercase letter." })
+        .regex(/[a-z]/, { message: "Password must contain at least one lowercase letter." })
+        .regex(/[0-9]/, { message: "Password must contain at least one number." })
+        .regex(/[!@#$%^&*]/, { message: "Password must contain at least one special character." });
+
+    // Defines the schema for the updated user
+    const user = z.object({
+        email: z.email().toLowerCase(),
+        passwordHash: passwordSchema
+    })
+
+    // Parses the id
+    const result = user.safeParse(req.body)
+
+    // Checks if the result was successful
+    if (!result.success) {
+        res.send({message: result.error})
+    } else {
+        // Stores the collection to query
+        const database = client.db("recipe_manager")
+
+        // Stores the users collection
+        const users = database.collection("users")
+
+        // Querys the database for the user
+        const foundUser = await users.findOne({email: result.data})
+
+        if (!foundUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Creates the hash to verify the user
+        const verifier = crypto.createHash("sha256")
+        
+        // Adds the password to the hash
+        verifier.update(result.data.passwordHash)
+
+        // Gets the hash digest
+        const actualHash = verifier.digest("hex")
+
+        // Securely compare the hashes
+        if (crypto.timingSafeEqual(Buffer.from(actualHash), Buffer.from(foundUser.passwordHash))) {
+            // Sets the session data
+            req.session.id = foundUser._id.toString()
+            req.session.username = foundUser.displayName
+
+        } else {
+            return res.status(404).json({ message: "Username/password do not match." });
+        }
+    }
+})
+
 app.listen(port, () => {
     console.log(`App listening at http://localhost:${port}`);
 });
