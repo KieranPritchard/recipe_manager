@@ -191,6 +191,40 @@ app.put("/users/:id/", async (req:Request, res:Response) => {
     }
 })
 
+app.delete("/users/:id/", async (req:Request, res:Response) => {
+    // Stores the schema for validating the user input
+    const objectIdSchema = z
+        .string()
+        .refine(ObjectId.isValid, { message: 'Invalid ObjectId' })
+        .transform((val) => new ObjectId(val));
+
+    // Parses the id
+    const result = objectIdSchema.safeParse(req.params.id)
+
+    // Checks if the result was successful
+    if (!result.success) {
+        res.send({message: result.error})
+    } else {
+        // Stores the collection to query
+        const database = client.db("recipe_manager")
+
+        // Stores the users collection
+        const users = database.collection("users")
+
+        // Stores the query
+        const query = {_id: result.data}
+
+        // Deletes the data
+        const deleteResult = await users.deleteOne(query)
+
+        if (deleteResult.deletedCount === 1) {
+            res.send({message: "User successfully deleted"})
+        } else {
+            res.send({message: "User not found"})
+        }
+    }
+})
+
 app.listen(port, () => {
     console.log(`App listening at http://localhost:${port}`);
 });
