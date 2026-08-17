@@ -1,5 +1,5 @@
 import express, { json, type Request, type Response } from 'express';
-import { client } from "../../config/db.js";
+import { client } from "../config/db.js";
 
 // Function to get all of the users
 export const getAllUsers = async (req: Request, res: Response) => {
