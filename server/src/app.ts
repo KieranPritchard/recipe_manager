@@ -11,7 +11,7 @@ import express, { json, type Request, type Response, type Application } from 'ex
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import cors from 'cors';
-import routes from "./src/routes/index.js";
+import routes from "./routes/index.js";
 
 // App configuration settings
 const app:Application = express();
