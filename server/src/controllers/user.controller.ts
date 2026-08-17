@@ -59,6 +59,52 @@ export const getUserById = async (req: Request, res: Response) => {
     }
 }
 
+export const addUser = async (req: Request, res: Response) => {
+    try {
+        // Parses the result
+        const result = NewUserSchema.safeParse(req.body)
+    
+        // Checks if the result was successful
+        if (!result.success) {
+            res.send({message: result.error})
+        } else {
+            // Stores the database to be used
+            const database = client.db("recipe_manager")
+    
+            // Stores the users collection
+            const users = database.collection("users")
+    
+            // Creates document for new user
+            const now = new Date();
+            const newUser = {
+                ...result.data,
+                createdAt: now,
+                updatedAt: now,
+            }
+    
+            // Creates the password hash
+            const hash = crypto.createHash("sha256")
+                .update(newUser.passwordHash)
+                .digest("hex")
+            
+            // Adds the hash to the user
+            newUser.passwordHash = hash
+    
+            // Inserts one user into
+            const insertResult = await users.insertOne(newUser)
+    
+            // Sends a response
+            res.status(201).json({ _id: insertResult.insertedId, ...newUser });
+        }
+    } catch (error) {
+        // Sends an error result
+        res.status(500).send({message: error})
+    } finally {
+        // Closes the client
+        client.close()
+    }
+}
+
 export const updateUser = async (req: Request, res: Response) => {
     try {
         // Parses the id and user information
