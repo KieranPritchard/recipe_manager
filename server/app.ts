@@ -6,6 +6,7 @@ import {MongoStore} from "connect-mongo"
 import * as z from 'zod';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import crypto from "crypto"
 
 // Resolves __dirname manually since it's not available in ES module scope
 const __filename = fileURLToPath(import.meta.url);
@@ -120,11 +121,20 @@ app.get("/users/:id/", async (req:Request, res:Response) => {
 
 // Endpoint to add a user
 app.post("/users/", async (req:Request, res:Response) => {
+    // Defines the password schema
+    const passwordSchema = z.string()
+        .min(8, { message: "Password must be at least 8 characters long." })
+        .max(20, { message: "Password cannot exceed 20 characters." })
+        .regex(/[A-Z]/, { message: "Password must contain at least one uppercase letter." })
+        .regex(/[a-z]/, { message: "Password must contain at least one lowercase letter." })
+        .regex(/[0-9]/, { message: "Password must contain at least one number." })
+        .regex(/[!@#$%^&*]/, { message: "Password must contain at least one special character." });
+    
     // Defines the schema to be used
     const NewUser = z.object({
         email: z.email().toLowerCase(),
         displayName: z.string().min(1),
-        passwordHash: z.string().min(1)
+        passwordHash: passwordSchema
     })
 
     // Parses the result
@@ -147,6 +157,14 @@ app.post("/users/", async (req:Request, res:Response) => {
             createdAt: now,
             updatedAt: now,
         }
+
+        // Creates the password hash
+        const hash = crypto.createHash("bcrypt")
+            .update(newUser.passwordHash)
+            .digest("hex")
+        
+        // Adds the hash to the user
+        newUser.passwordHash = hash
 
         // Inserts one user into
         const insertResult = await users.insertOne(newUser)
