@@ -311,7 +311,7 @@ app.post("/login/", async (req:Request, res:Response) => {
         // Securely compare the hashes
         if (crypto.timingSafeEqual(Buffer.from(actualHash), Buffer.from(foundUser.passwordHash))) {
             // Sets the session data
-            req.session.id = foundUser._id.toString()
+            req.session.userId = foundUser._id.toString()
             req.session.username = foundUser.displayName
 
         } else {
