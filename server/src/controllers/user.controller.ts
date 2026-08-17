@@ -1,5 +1,6 @@
 import express, { json, type Request, type Response } from 'express';
 import { client } from "../config/db.js";
+import { objectIdSchema } from '../schemas/id.schema.js';
 
 // Function to get all of the users
 export const getAllUsers = async (req: Request, res: Response) => {
@@ -18,6 +19,40 @@ export const getAllUsers = async (req: Request, res: Response) => {
     } catch (error) {
         res.status(500).send({message: error})
     } finally {
+        client.close()
+    }
+}
+
+export const getUserById = async (req: Request, res: Response) => {
+    try {
+        // Parses the id
+        const result = objectIdSchema.safeParse(req.params.id)
+    
+        // Checks if the result was successful
+        if (!result.success) {
+            res.status(500).send({message: result.error})
+        } else {
+            // Stores the collection to query
+            const database = client.db("recipe_manager")
+    
+            // Stores the users collection
+            const users = database.collection("users")
+    
+            // Querys the database for the user
+            const foundUser = await users.findOne({_id: result.data})
+            
+            // Checks if the user was not found
+            if (!foundUser) {
+                return res.status(404).json({ message: "User not found" });
+            }
+    
+            res.status(200).json({ user: foundUser });
+        }
+    } catch (error) {
+        // Sends an error result
+        res.status(500).send({message: error})
+    } finally {
+        // Closes the client
         client.close()
     }
 }
