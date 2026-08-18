@@ -1,27 +1,38 @@
+// FormField.tsx
 import { useForm } from "../../context/FormContext";
 
-// Stores the type for the props
 interface FormFieldProps {
-    name: string
-    label: string
-    type: string
+    name: string;
+    label: string;
+    type: string;
 }
 
 export default function FormField({ name, label, type = 'text' }: FormFieldProps) {
-    // Stores the data we need from the context
     const { values, errors, handleChange, handleBlur } = useForm();
+    const hasError = Boolean(errors[name]);
 
-    // Returns the form field
     return (
-        <div>
-            <label>{label}</label>
+        <div className="flex flex-col space-y-1.5 mb-4">
+            <label htmlFor={name} className="text-sm font-medium text-slate-700">
+                {label}
+            </label>
             <input
+                id={name}
                 type={type}
                 value={values[name] ?? ''}
                 onChange={(e) => handleChange(name, e.target.value)}
                 onBlur={() => handleBlur(name)}
+                className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
+                    hasError 
+                        ? 'border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
+                        : 'border-slate-300 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                }`}
             />
-            {errors[name] && <span className="error">{errors[name]}</span>}
+            {hasError && (
+                <span className="text-xs font-medium text-red-500 mt-1">
+                    {errors[name]}
+                </span>
+            )}
         </div>
     );
 }
