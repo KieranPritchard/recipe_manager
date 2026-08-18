@@ -84,11 +84,14 @@ export const addUser = async (req: Request, res: Response) => {
     
             // Creates the password hash
             const hash = crypto.createHash("sha256")
-                .update(newUser.passwordHash)
+                .update(newUser.password)
                 .digest("hex")
             
             // Adds the hash to the user
-            newUser.passwordHash = hash
+            newUser.password = hash
+
+            // Removes the confirm password field
+            delete newUser.confirmPassword
     
             // Inserts one user into
             const insertResult = await users.insertOne(newUser)
@@ -137,7 +140,7 @@ export const updateUser = async (req: Request, res: Response) => {
                 $set: {
                     email: userValidationResult.data.email,
                     displayName: userValidationResult.data.displayName,
-                    passwordHash: userValidationResult.data.passwordHash,
+                    passwordHash: userValidationResult.data.password,
                     updatedAt: now
                 }
             }

@@ -3,7 +3,8 @@ import { passwordSchema } from "./password.schema.js"
 
 // Defines the schema to be used
 export const NewUserSchema = z.object({
-    email: z.email().toLowerCase(),
+    email: z.email(),
     displayName: z.string().min(1),
-    passwordHash: passwordSchema
-})
+    password: passwordSchema,
+    confirmPassword: passwordSchema.optional()
+}).refine(data => data.password === data.confirmPassword)
