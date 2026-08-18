@@ -7,13 +7,28 @@ export default function LoginForm() {
     const { validateAll } = useForm();
 
     // Handler function for submitting the form
-    const onSubmit = (e: React.FormEvent) => {
+    const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         // Checks if the data is valid
         const { valid, data } = validateAll();
         if (valid) {
-            console.log('Submitting', data);
+            try {
+                const response = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+                const resData = await response.json();
+                if (response.ok) {
+                    console.log('Login successful:', resData);
+                } else {
+                    console.error('Login failed:', resData.message);
+                }
+            } catch (err) {
+                console.error('Network error:', err);
+            }
         }
     };
 
