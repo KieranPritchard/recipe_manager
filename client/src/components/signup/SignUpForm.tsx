@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "../../context/FormContext";
 import FormField from "../forms/FormField";
+import axios from "axios";
 
 export default function SignUpForm() {
     // Brings in the validation function from the context
@@ -15,21 +16,18 @@ export default function SignUpForm() {
         const { valid, data } = validateAll();
         if (valid) {
             try {
-                const response = await fetch('/api/users', {
-                    method: 'POST',
+                const response = await axios.post('/api/users', data, {
                     headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify(data)
+                    withCredentials: true
                 });
-                const resData = await response.json();
-                if (response.ok) {
-                    console.log('Sign up successful:', resData);
-                    navigate("/login")
+                console.log('Sign up successful:', response.data);
+                navigate("/login");
+            } catch (error) {
+                if (axios.isAxiosError(error)) {
+                    console.error('Sign up failed:', error.response?.data?.message ?? error.message);
                 } else {
-                    console.error('Sign up failed:', resData.message);
+                    console.error('Unexpected error:', error);
                 }
-            } catch (err) {
-                console.error('Network error:', err);
             }
         }
     };
