@@ -6,6 +6,7 @@ import Recipes from './pages/Recipes'
 import List from './pages/ShoppingList'
 import SignUp from './pages/SignUp'
 import NewRecipe from './pages/NewRecipe'
+import Recipe from './pages/Recipe'
 
 function App() {
   return (
@@ -16,7 +17,8 @@ function App() {
         <Route path='/signup' element={<SignUp />} />
         <Route path='/user/:id' element={<User />} />
         <Route path='/recipes' element={<Recipes />} />
-        <Route path='/recipe' element={<NewRecipe />} />
+        <Route path='/recipes/:id' element={<Recipe />} />
+        <Route path='/new-recipe' element={<NewRecipe />} />
         <Route path='/list' element={<List />} />
       </Routes>
     </BrowserRouter>
