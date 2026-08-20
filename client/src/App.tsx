@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import Login from './pages/Login'
 import User from './pages/User'
-import Recipes from './pages/Recipe'
+import Recipes from './pages/Recipes'
 import List from './pages/ShoppingList'
 import SignUp from './pages/SignUp'
 
