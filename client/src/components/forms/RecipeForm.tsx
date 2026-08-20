@@ -10,10 +10,11 @@ type MethodRow = { id: number; value: string };
 
 type Difficulty = "easy" | "medium" | "hard";
 
-// Shape of the static (non-array) part of the form
+// Shape of the static (non-array) part of the form.
+// userId is intentionally excluded — it's attached server-side
+// from the authenticated session, not collected in the form
 interface RecipeDetails {
     name: string;
-    userId: string;
     metadata: {
         serves: number;
         prep: number;
@@ -25,7 +26,6 @@ interface RecipeDetails {
 // Error shapes, one per section, mirroring the schema structure
 type DetailsErrors = {
     name?: string | null;
-    userId?: string | null;
     metadata?: string | null;
 };
 type RowErrors = Record<number, string | null>; // id -> message
@@ -36,31 +36,32 @@ type FormErrors = {
     method: RowErrors;
 };
 
+// Shared input/select/textarea classes, matching FormField.tsx exactly
+// so every field in this form looks identical to your static ones
+const fieldClass = (hasError: boolean) =>
+    `w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
+        hasError
+            ? 'border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
+            : 'border-slate-300 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+    }`;
+
 export function RecipeForm() {
     // Counters for row ids, one per array, all starting at 0
-    const [nextIngredientId, setNextIngredientId] = useState(0);
-    const [nextNutritionId, setNextNutritionId] = useState(0);
-    const [nextMethodId, setNextMethodId] = useState(0);
+    const [nextIngredientId, setNextIngredientId] = useState(1);
+    const [nextNutritionId, setNextNutritionId] = useState(1);
+    const [nextMethodId, setNextMethodId] = useState(1);
 
     // Static fields
     const [details, setDetails] = useState<RecipeDetails>({
         name: "",
-        userId: "",
         metadata: { serves: 1, prep: 0, cook: 0, difficulty: "easy" }
     });
 
     // Dynamic arrays, seeded with one empty row each so the form
-    // isn't blank on load
+    // isn't blank on load — ids start at 0, counters above start at 1
     const [ingredients, setIngredients] = useState<IngredientRow[]>([{ id: 0, name: "", amount: 0 }]);
     const [nutrition, setNutrition] = useState<NutritionRow[]>([{ id: 0, name: "", amount: 0 }]);
     const [method, setMethod] = useState<MethodRow[]>([{ id: 0, value: "" }]);
-
-    // Bumps the seed counters past the initial rows above
-    useState(() => {
-        setNextIngredientId(1);
-        setNextNutritionId(1);
-        setNextMethodId(1);
-    });
 
     const [errors, setErrors] = useState<FormErrors>({
         details: {},
@@ -142,13 +143,15 @@ export function RecipeForm() {
         setMethod(prev => prev.map(row => (row.id === id ? { ...row, value } : row)));
     };
 
-    // --- Submit: strips ids, assembles the full shape, validates once
-    // against recipeSchema as the single source of truth ---
+    // --- Submit: assembles the full shape, validates once against
+    // recipeSchema. userId is not included here — attach it in the
+    // API call itself once you've got it from your auth context ---
 
     const handleSubmit = () => {
         const candidate = {
             name: details.name,
-            userId: details.userId,
+            userId: "", // placeholder so recipeSchema.safeParse has the field to check shape-wise —
+                        // swap for real auth id, or strip this key entirely and let the API route add it
             metadata: details.metadata,
             ingredients: ingredients.map(({ name, amount }) => ({ name, amount })),
             nutrition: nutrition.map(({ name, amount }) => ({ name, amount })),
@@ -169,9 +172,9 @@ export function RecipeForm() {
         const nextErrors: FormErrors = { details: {}, ingredients: {}, nutrition: {}, method: {} };
 
         result.error.issues.forEach(issue => {
-            const [section, index, field] = issue.path;
+            const [section, index] = issue.path;
 
-            if (section === "name" || section === "userId" || section === "metadata") {
+            if (section === "name" || section === "metadata") {
                 nextErrors.details[section as keyof DetailsErrors] = issue.message;
                 return;
             }
@@ -198,108 +201,231 @@ export function RecipeForm() {
     };
 
     return (
-        <div className="flex flex-col">
+        <div className="max-w-2xl mx-auto p-6">
             {/* --- Details --- */}
-            <input
-                value={details.name}
-                onChange={e => handleDetailsChange("name", e.target.value)}
-                placeholder="Recipe name"
-            />
-            {errors.details.name && <span style={{ color: "red" }}>{errors.details.name}</span>}
+            <div className="flex flex-col space-y-1.5 mb-4">
+                <label htmlFor="name" className="text-sm font-medium text-slate-700">
+                    Name
+                </label>
+                <input
+                    id="name"
+                    name="name"
+                    value={details.name}
+                    onChange={e => handleDetailsChange("name", e.target.value)}
+                    placeholder="Recipe name"
+                    className={fieldClass(Boolean(errors.details.name))}
+                />
+                {errors.details.name && (
+                    <span className="text-xs font-medium text-red-500 mt-1">{errors.details.name}</span>
+                )}
+            </div>
 
-            <input
-                value={details.userId}
-                onChange={e => handleDetailsChange("userId", e.target.value)}
-                placeholder="User ID"
-            />
-            {errors.details.userId && <span style={{ color: "red" }}>{errors.details.userId}</span>}
+            <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col space-y-1.5 mb-4">
+                    <label htmlFor="serves" className="text-sm font-medium text-slate-700">
+                        Serves
+                    </label>
+                    <input
+                        id="serves"
+                        name="serves"
+                        type="number"
+                        value={details.metadata.serves}
+                        onChange={e => handleMetadataChange("serves", Number(e.target.value))}
+                        placeholder="Serves"
+                        className={fieldClass(Boolean(errors.details.metadata))}
+                    />
+                </div>
 
-            <input
-                type="number"
-                value={details.metadata.serves}
-                onChange={e => handleMetadataChange("serves", Number(e.target.value))}
-                placeholder="Serves"
-            />
-            <input
-                type="number"
-                value={details.metadata.prep}
-                onChange={e => handleMetadataChange("prep", Number(e.target.value))}
-                placeholder="Prep time (mins)"
-            />
-            <input
-                type="number"
-                value={details.metadata.cook}
-                onChange={e => handleMetadataChange("cook", Number(e.target.value))}
-                placeholder="Cook time (mins)"
-            />
-            <select
-                value={details.metadata.difficulty}
-                onChange={e => handleMetadataChange("difficulty", e.target.value as Difficulty)}
-            >
-                <option value="easy">Easy</option>
-                <option value="medium">Medium</option>
-                <option value="hard">Hard</option>
-            </select>
-            {errors.details.metadata && <span style={{ color: "red" }}>{errors.details.metadata}</span>}
+                <div className="flex flex-col space-y-1.5 mb-4">
+                    <label htmlFor="difficulty" className="text-sm font-medium text-slate-700">
+                        Difficulty
+                    </label>
+                    <select
+                        id="difficulty"
+                        value={details.metadata.difficulty}
+                        onChange={e => handleMetadataChange("difficulty", e.target.value as Difficulty)}
+                        className={fieldClass(Boolean(errors.details.metadata))}
+                    >
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+
+                <div className="flex flex-col space-y-1.5 mb-4">
+                    <label htmlFor="prep" className="text-sm font-medium text-slate-700">
+                        Prep Time (mins)
+                    </label>
+                    <input
+                        id="prep"
+                        name="prep"
+                        type="number"
+                        value={details.metadata.prep}
+                        onChange={e => handleMetadataChange("prep", Number(e.target.value))}
+                        placeholder="Prep time"
+                        className={fieldClass(Boolean(errors.details.metadata))}
+                    />
+                </div>
+
+                <div className="flex flex-col space-y-1.5 mb-4">
+                    <label htmlFor="cook" className="text-sm font-medium text-slate-700">
+                        Cook Time (mins)
+                    </label>
+                    <input
+                        id="cook"
+                        name="cook"
+                        type="number"
+                        value={details.metadata.cook}
+                        onChange={e => handleMetadataChange("cook", Number(e.target.value))}
+                        placeholder="Cook time"
+                        className={fieldClass(Boolean(errors.details.metadata))}
+                    />
+                </div>
+            </div>
+            {errors.details.metadata && (
+                <span className="text-xs font-medium text-red-500 -mt-2 mb-4 block">
+                    {errors.details.metadata}
+                </span>
+            )}
 
             {/* --- Ingredients --- */}
-            <h3>Ingredients</h3>
-            {ingredients.map(row => (
-                <div key={row.id}>
-                    <input
-                        value={row.name}
-                        onChange={e => updateIngredient(row.id, "name", e.target.value)}
-                        placeholder="Ingredient"
-                    />
-                    <input
-                        type="number"
-                        value={row.amount}
-                        onChange={e => updateIngredient(row.id, "amount", Number(e.target.value))}
-                        placeholder="Amount"
-                    />
-                    <button type="button" onClick={() => removeIngredient(row.id)}>✕</button>
-                    {errors.ingredients[row.id] && <span style={{ color: "red" }}>{errors.ingredients[row.id]}</span>}
-                </div>
-            ))}
-            <button type="button" onClick={addIngredient}>Add ingredient</button>
+            <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
+            <div className="space-y-3 mb-2">
+                {ingredients.map(row => (
+                    <div key={row.id} className="flex items-start gap-2">
+                        <div className="flex-1">
+                            <input
+                                value={row.name}
+                                onChange={e => updateIngredient(row.id, "name", e.target.value)}
+                                placeholder="Ingredient"
+                                className={fieldClass(Boolean(errors.ingredients[row.id]))}
+                            />
+                        </div>
+                        <div className="w-28">
+                            <input
+                                type="number"
+                                value={row.amount}
+                                onChange={e => updateIngredient(row.id, "amount", Number(e.target.value))}
+                                placeholder="Amount"
+                                className={fieldClass(Boolean(errors.ingredients[row.id]))}
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => removeIngredient(row.id)}
+                            className="mt-2 text-slate-400 hover:text-red-500 transition-colors duration-150 px-1"
+                            aria-label="Remove ingredient"
+                        >
+                            ✕
+                        </button>
+                        {errors.ingredients[row.id] && (
+                            <span className="text-xs font-medium text-red-500 mt-1 basis-full">
+                                {errors.ingredients[row.id]}
+                            </span>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <button
+                type="button"
+                onClick={addIngredient}
+                className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors duration-150 mb-4"
+            >
+                + Add ingredient
+            </button>
 
             {/* --- Nutrition --- */}
-            <h3>Nutrition</h3>
-            {nutrition.map(row => (
-                <div key={row.id}>
-                    <input
-                        value={row.name}
-                        onChange={e => updateNutrition(row.id, "name", e.target.value)}
-                        placeholder="e.g. Calories"
-                    />
-                    <input
-                        type="number"
-                        value={row.amount}
-                        onChange={e => updateNutrition(row.id, "amount", Number(e.target.value))}
-                        placeholder="Amount"
-                    />
-                    <button type="button" onClick={() => removeNutrition(row.id)}>✕</button>
-                    {errors.nutrition[row.id] && <span style={{ color: "red" }}>{errors.nutrition[row.id]}</span>}
-                </div>
-            ))}
-            <button type="button" onClick={addNutrition}>Add nutrition entry</button>
+            <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Nutrition</h3>
+            <div className="space-y-3 mb-2">
+                {nutrition.map(row => (
+                    <div key={row.id} className="flex items-start gap-2">
+                        <div className="flex-1">
+                            <input
+                                value={row.name}
+                                onChange={e => updateNutrition(row.id, "name", e.target.value)}
+                                placeholder="e.g. Calories"
+                                className={fieldClass(Boolean(errors.nutrition[row.id]))}
+                            />
+                        </div>
+                        <div className="w-28">
+                            <input
+                                type="number"
+                                value={row.amount}
+                                onChange={e => updateNutrition(row.id, "amount", Number(e.target.value))}
+                                placeholder="Amount"
+                                className={fieldClass(Boolean(errors.nutrition[row.id]))}
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => removeNutrition(row.id)}
+                            className="mt-2 text-slate-400 hover:text-red-500 transition-colors duration-150 px-1"
+                            aria-label="Remove nutrition entry"
+                        >
+                            ✕
+                        </button>
+                        {errors.nutrition[row.id] && (
+                            <span className="text-xs font-medium text-red-500 mt-1 basis-full">
+                                {errors.nutrition[row.id]}
+                            </span>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <button
+                type="button"
+                onClick={addNutrition}
+                className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors duration-150 mb-4"
+            >
+                + Add nutrition entry
+            </button>
 
             {/* --- Method --- */}
-            <h3>Method</h3>
-            {method.map(row => (
-                <div key={row.id}>
-                    <textarea
-                        value={row.value}
-                        onChange={e => updateMethodStep(row.id, e.target.value)}
-                        placeholder="Step description"
-                    />
-                    <button type="button" onClick={() => removeMethodStep(row.id)}>✕</button>
-                    {errors.method[row.id] && <span style={{ color: "red" }}>{errors.method[row.id]}</span>}
-                </div>
-            ))}
-            <button type="button" onClick={addMethodStep}>Add step</button>
+            <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Method</h3>
+            <div className="space-y-3 mb-2">
+                {method.map((row, index) => (
+                    <div key={row.id} className="flex items-start gap-2">
+                        <span className="text-sm font-medium text-slate-400 mt-2 w-5">{index + 1}.</span>
+                        <div className="flex-1">
+                            <textarea
+                                value={row.value}
+                                onChange={e => updateMethodStep(row.id, e.target.value)}
+                                placeholder="Step description"
+                                rows={2}
+                                className={fieldClass(Boolean(errors.method[row.id]))}
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => removeMethodStep(row.id)}
+                            className="mt-2 text-slate-400 hover:text-red-500 transition-colors duration-150 px-1"
+                            aria-label="Remove step"
+                        >
+                            ✕
+                        </button>
+                        {errors.method[row.id] && (
+                            <span className="text-xs font-medium text-red-500 mt-1 basis-full">
+                                {errors.method[row.id]}
+                            </span>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <button
+                type="button"
+                onClick={addMethodStep}
+                className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors duration-150 mb-6"
+            >
+                + Add step
+            </button>
 
-            <button type="button" onClick={handleSubmit}>Save recipe</button>
+            <button
+                type="button"
+                onClick={handleSubmit}
+                className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors duration-150"
+            >
+                Save recipe
+            </button>
         </div>
     );
 }
