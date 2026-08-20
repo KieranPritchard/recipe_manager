@@ -14,7 +14,7 @@ export default function LoginForm() {
         const { valid, data } = validateAll();
         if (valid) {
             try {
-                const response = await fetch('/api/auth', {
+                const response = await fetch('/api/auth/', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',

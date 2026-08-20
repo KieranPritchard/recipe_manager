@@ -1,10 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "../../context/FormContext";
 import FormField from "../forms/FormField";
 
 export default function SignUpForm() {
     // Brings in the validation function from the context
     const { validateAll } = useForm();
+    const navigate = useNavigate();
 
     // Handler function for submitting the form
     const onSubmit = async (e: React.FormEvent) => {
@@ -23,6 +24,7 @@ export default function SignUpForm() {
                 const resData = await response.json();
                 if (response.ok) {
                     console.log('Sign up successful:', resData);
+                    navigate("/login")
                 } else {
                     console.error('Sign up failed:', resData.message);
                 }
@@ -55,7 +57,7 @@ export default function SignUpForm() {
                 type="submit" 
                 className="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
             >
-                Login
+                Sign Up
             </button>
 
             {/* Allows the user to go and create an account */}

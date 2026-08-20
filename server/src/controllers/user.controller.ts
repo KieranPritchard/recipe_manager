@@ -83,17 +83,15 @@ export const addUser = async (req: Request, res: Response) => {
             .update(newUser.password)
             .digest("hex")
         
-        // Adds the hash to the user
-        newUser.password = hash
-
-        // Removes the confirm password field
-        delete newUser.confirmPassword
+        // Stores hash under passwordHash and removes plain text password fields
+        const { password: _pw, confirmPassword: _cp, ...userWithoutPassword } = newUser
+        const userToInsert = { ...userWithoutPassword, passwordHash: hash }
 
         // Inserts one user into database
-        const insertResult = await users.insertOne(newUser)
+        const insertResult = await users.insertOne(userToInsert)
 
         // Sends a response
-        res.status(201).json({ _id: insertResult.insertedId, ...newUser });
+        res.status(201).json({ _id: insertResult.insertedId, ...userToInsert });
     } catch (error) {
         // Sends an error result
         res.status(500).send({message: error})

@@ -13,12 +13,9 @@ import MongoStore from 'connect-mongo';
 import cors from 'cors';
 import routes from "./routes/index.js";
 
-// App configuration settings
-const app:Application = express();
+const app: Application = express();
 app.use(cors({ credentials: true, origin: process.env.CLIENT_URL }));
 app.use(express.json());
-
-app.use('/api', routes);
 
 // Loads the .env file from the same folder as this file
 const conn_string: string = process.env.CONN_STRING ?? ""
@@ -28,10 +25,7 @@ if (!conn_string) {
     throw new Error("CONN_STRING is missing — check your .env file location and contents");
 }
 
-// Defines the middle ware option
-app.use(json())
-
-// Sets up the session store
+// Sets up the session store — must be registered BEFORE any routes that read/write req.session
 app.use(session({
     secret: process.env.SESSION_SECRET ?? "",
     resave: false,
@@ -40,7 +34,7 @@ app.use(session({
         mongoUrl: process.env.CONN_STRING ?? "",
         collectionName: 'sessions',
         ttl: 60 * 60 * 24,
-    }), 
+    }),
     cookie: {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production', // requires HTTPS
@@ -48,5 +42,8 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }))
+
+// Routes now come after session middleware is fully configured
+app.use('/api', routes);
 
 export default app;
