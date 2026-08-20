@@ -1,7 +1,7 @@
 import { FormProvider } from "../context/FormContext";
 import * as z from "zod"
 import { passwordSchema } from "../schemas/password.schema";
-import SignUpForm from "../components/signup/SignUpForm";
+import SignUpForm from "../components/auth/signup/SignUpForm";
 
 // Defines the schema to be used for logging in
 const signUpSchema = z.object({

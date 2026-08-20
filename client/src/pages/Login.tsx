@@ -1,4 +1,4 @@
-import LoginForm from "../components/login/LoginForm";
+import LoginForm from "../components/auth/login/LoginForm";
 import { FormProvider } from "../context/FormContext";
 import * as z from "zod"
 import { passwordSchema } from "../schemas/password.schema";

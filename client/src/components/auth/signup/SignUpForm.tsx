@@ -1,9 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "../../context/FormContext";
-import FormField from "../forms/FormField";
-import axios from "axios"
+import { useForm } from "../../../context/FormContext";
+import FormField from "../../forms/FormField";
+import axios from "axios";
 
-export default function LoginForm() {
+export default function SignUpForm() {
     // Brings in the validation function from the context
     const { validateAll } = useForm();
     const navigate = useNavigate();
@@ -16,15 +16,15 @@ export default function LoginForm() {
         const { valid, data } = validateAll();
         if (valid) {
             try {
-                const response = await axios.post('/api/auth/', data, {
+                const response = await axios.post('/api/users', data, {
                     headers: { 'Content-Type': 'application/json' },
                     withCredentials: true
                 });
-                console.log('Login successful:', response.data);
-                navigate("/recipes");
+                console.log('Sign up successful:', response.data);
+                navigate("/login");
             } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    console.error('Login failed:', error.response?.data?.message ?? error.message);
+                    console.error('Sign up failed:', error.response?.data?.message ?? error.message);
                 } else {
                     console.error('Unexpected error:', error);
                 }
@@ -36,27 +36,18 @@ export default function LoginForm() {
         <form onSubmit={onSubmit} className="space-y-4">
             {/* Header showing what the page is about */}
             <div className="mb-6">
-                <h3 className="font-bold text-2xl text-slate-900 tracking-tight">Sign In</h3>
+                <h3 className="font-bold text-2xl text-slate-900 tracking-tight">Sign Up</h3>
                 <p className="text-sm text-slate-500 mt-1">
-                    Enter your credentials to access your account.
+                    Enter your credentials to create your account.
                 </p>
             </div>
 
             {/* Form details */}
             <div className="space-y-3">
                 <FormField name="email" label="Email Address" type="email" />
-                
-                <div>
-                    <FormField name="password" label="Password" type="password" />
-                    <div className="flex justify-end -mt-2">
-                        <Link
-                            to="#forgot-password" 
-                            className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
-                        >
-                            Forgot password?
-                        </Link>
-                    </div>
-                </div>
+                <FormField name="displayName" label="Display Name" type="text" />
+                <FormField name="password" label="Password" type="password" />
+                <FormField name="confirmPassword" label="Password" type="password" />
             </div>
 
             {/* Button to allow for the user to submit the data */}
@@ -64,17 +55,17 @@ export default function LoginForm() {
                 type="submit" 
                 className="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
             >
-                Login
+                Sign Up
             </button>
 
             {/* Allows the user to go and create an account */}
             <p className="text-center text-sm text-slate-600 pt-3 border-t border-slate-100">
-                Don't have an account?{" "}
+                Already have an account?{" "}
                 <Link 
-                    to="/signup" 
+                    to="/login" 
                     className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
                 >
-                    Create account
+                    Login
                 </Link>
             </p>
         </form>
