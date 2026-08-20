@@ -1,26 +1,11 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
-    Home,   
     ChevronLeft, 
     ChevronRight,
     LogOut, 
-    User,
-    List
 } from 'lucide-react';
-
-
-interface NavItem {
-    label: string;
-    path: string;
-    icon: React.ElementType;
-}
-
-const navItems: NavItem[] = [
-    { label: 'Home', path: '/', icon: Home },
-    { label: 'Shopping List', path: '/analytics', icon: List },
-    { label: 'User', path: "", icon: User },
-];
+import { useNavItems } from '../../hooks/NavItems';
 
 export const Sidebar: React.FC = () => {
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
@@ -28,6 +13,8 @@ export const Sidebar: React.FC = () => {
     const toggleSidebar = () => {
         setIsCollapsed((prev) => !prev);
     };
+
+    const navItems = useNavItems();
 
     return (
         <aside
@@ -40,7 +27,7 @@ export const Sidebar: React.FC = () => {
                 <div className="flex items-center justify-between mb-8 px-2">
                     {!isCollapsed && (
                         <span className="text-xl font-bold tracking-wide text-emerald-50">
-                            MyApp
+                            Recipes
                         </span>
                     )}
                     <button
