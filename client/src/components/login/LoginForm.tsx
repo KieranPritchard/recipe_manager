@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "../../context/FormContext";
 import FormField from "../forms/FormField";
 import axios from "axios"
@@ -6,6 +6,7 @@ import axios from "axios"
 export default function LoginForm() {
     // Brings in the validation function from the context
     const { validateAll } = useForm();
+    const navigate = useNavigate();
 
     // Handler function for submitting the form
     const onSubmit = async (e: React.FormEvent) => {
@@ -20,6 +21,7 @@ export default function LoginForm() {
                     withCredentials: true
                 });
                 console.log('Login successful:', response.data);
+                navigate("/recipes");
             } catch (error) {
                 if (axios.isAxiosError(error)) {
                     console.error('Login failed:', error.response?.data?.message ?? error.message);
