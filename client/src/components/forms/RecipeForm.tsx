@@ -1,6 +1,7 @@
 // RecipeForm.tsx
 import { useState } from "react";
 import { recipeSchema } from "../../../../server/src/schemas/recipe.schema";
+import axios from "axios";
 
 // Local types for the array rows — id is UI-only bookkeeping,
 // stripped out before validation against recipeSchema
@@ -71,6 +72,19 @@ export function RecipeForm() {
     });
 
     // --- Static field handlers ---
+
+    async function getCurrentUser() {
+        try {
+            const response = await axios.get("api/auth");
+            return response.data.userId;
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response?.status === 401) {
+                // not logged in
+                return null;
+            }
+            throw error;
+        }
+    }
 
     const handleDetailsChange = <K extends keyof RecipeDetails>(name: K, value: RecipeDetails[K]) => {
         setDetails(prev => ({ ...prev, [name]: value }));
@@ -144,14 +158,11 @@ export function RecipeForm() {
     };
 
     // --- Submit: assembles the full shape, validates once against
-    // recipeSchema. userId is not included here — attach it in the
-    // API call itself once you've got it from your auth context ---
 
     const handleSubmit = () => {
         const candidate = {
             name: details.name,
-            userId: "", // placeholder so recipeSchema.safeParse has the field to check shape-wise —
-                        // swap for real auth id, or strip this key entirely and let the API route add it
+            userId: getCurrentUser(),
             metadata: details.metadata,
             ingredients: ingredients.map(({ name, amount }) => ({ name, amount })),
             nutrition: nutrition.map(({ name, amount }) => ({ name, amount })),
