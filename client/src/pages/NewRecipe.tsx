@@ -1,34 +1,37 @@
 import { Sidebar } from "../components/ui/Sidebar";
 import { RecipeForm } from "../components/forms/RecipeForm";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useEffect } from "react";
+import {type NavigateFunction, useNavigate} from "react-router-dom";
+import axios, {type AxiosResponse} from "axios";
+import React, { useEffect } from "react";
 
-export default function NewRecipe() {
+export default function NewRecipe():React.JSX.Element {
     // Brings in a navigate method
-    const navigate = useNavigate()
+    const navigate:NavigateFunction = useNavigate()
 
     // Use effect to check if the user is logged in based on backend
-    useEffect(() => {
+    useEffect(():void => {
         // Defines the check user function
-        const checkUser = async () => {
+        const checkUser:() => Promise<void> = async ():Promise<void> => {
             try{
-                const response = await axios.get("api/auth")
+                const response:AxiosResponse = await axios.get("api/auth")
 
-                // Checks if the status is 200 for authenicated
+                // Checks if the status is 200 for authenticated
                 if (response.status !== 200) {
                     // Redirects the user to the login page
                     navigate("/login")
                 }
             } catch (error) {
+                // Logs the console
+                console.log(error)
+
                 // Redirects the user to the login page
                 navigate("/login")
             }
         }
 
         // Calls the check user function
-        checkUser()
-    }, [])
+        checkUser().then(():void => {})
+    })
 
     return (
         <div className="flex h-screen">

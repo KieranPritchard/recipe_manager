@@ -1,18 +1,19 @@
-import {useNavigate} from "react-router-dom";
-import {useEffect} from "react";
+import {type NavigateFunction, useNavigate} from "react-router-dom";
+import React, {useEffect} from "react";
+import axios, {type AxiosResponse} from "axios";
 
-export default function User() {
+export default function User():React.JSX.Element {
     // Brings in a navigation method
-    const navigate = useNavigate();
+    const navigate:NavigateFunction = useNavigate();
 
     // Use effect to check if the user is logged in based on backend
-    useEffect(() => {
+    useEffect(():void => {
         // Defines the check user function
-        const checkUser = async () => {
+        const checkUser:() => Promise<void> = async ():Promise<void> => {
             try{
-                const response = await axios.get("api/auth")
+                const response:AxiosResponse = await axios.get("api/auth")
 
-                // Checks if the status is 200 for authenicated
+                // Checks if the status is 200 for authenticated
                 if (response.status !== 200) {
                     // Redirects the user to the login page
                     navigate("/login")
@@ -27,7 +28,7 @@ export default function User() {
         }
 
         // Calls the check user function
-        checkUser().then(() => {})
+        checkUser().then(():void => {})
     })
 
     return (

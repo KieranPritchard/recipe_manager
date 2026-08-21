@@ -1,24 +1,24 @@
-import axios from "axios";
-import {useEffect, useState} from "react";
-import { useNavigate, useParams } from "react-router-dom"
+import axios, {type AxiosResponse} from "axios";
+import React, {useEffect, useState} from "react";
+import {type NavigateFunction, useNavigate, useParams} from "react-router-dom"
 import {Sidebar} from "../components/ui/Sidebar";
 
-export default function Recipe() {
+export default function Recipe():React.JSX.Element {
     // Stores the recipe data
-    const [recipe, setRecipe] = useState([]);
+    const [recipe, setRecipe] = useState({});
 
     // Brings in a navigation method
-    const navigate = useNavigate();
+    const navigate:NavigateFunction = useNavigate();
 
     // Extracts the id from the parameter
     const {id} = useParams()
 
     // Use effect to check if the user is logged in based on backend
-    useEffect(() => {
+    useEffect(():void => {
         // Defines the check user function
-        const checkUser = async () => {
+        const checkUser: ()=>Promise<void> = async ():Promise<void> => {
             try{
-                const response = await axios.get("api/auth")
+                const response:AxiosResponse = await axios.get("api/auth")
 
                 // Checks if the status is 200 for authenicated
                 if (response.status !== 200) {
@@ -35,18 +35,18 @@ export default function Recipe() {
         }
 
         // Calls the check user function
-        checkUser().then(() => {})
+        checkUser().then(():void => {})
     })
 
     // Use effect to load the data from the api
-    useEffect(() => {
+    useEffect(():void => {
         // Defines the function to get the recipe data
-        const getRecipeFromApi = async () => {
+        const getRecipeFromApi:() => Promise<void> = async ():Promise<void> => {
             try {
                 // Fetches the recipe from the api
-                const response = await axios.get(`api/recipes/${id}`)
+                const response:AxiosResponse = await axios.get(`api/recipes/${id}`)
 
-                // Checks if the status is 200 for authenicated
+                // Checks if the status is 200 for authenticated
                 if (response.status !== 200) {
                     // Redirects the user to the login page
                     navigate("/recipes")
@@ -64,8 +64,8 @@ export default function Recipe() {
         }
 
         // Calls get recipe from api
-        getRecipeFromApi().then(() => {})
-    }, [id])
+        getRecipeFromApi().then(():void => {})
+    }, [id, navigate])
 
     return (
         <div className="flex h-screen">
@@ -107,7 +107,7 @@ export default function Recipe() {
                     {/* Ingredients fields */}
                     <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
                     <div className="space-y-3">
-                        {recipe.ingredients.map(row => (
+                        {recipe.ingredients.map((row:object):React.ReactElement => (
                             <div key={row.id} className="flex items-start gap-2">
                                 <div className="flex-1">
                                     <h4 className="text-sm font-medium text-slate-700">{row.name}</h4>
@@ -122,7 +122,7 @@ export default function Recipe() {
                     {/* Nutrition */}
                     <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
                     <div className="space-y-3">
-                        {recipe.nutrition.map(row => (
+                        {recipe.nutrition.map((row:object):React.ReactElement => (
                             <div key={row.id} className="flex items-start gap-2">
                                 <div className="flex-1">
                                     <h4 className="text-sm font-medium text-slate-700">{row.name}</h4>
@@ -137,7 +137,7 @@ export default function Recipe() {
                     {/* Method */}
                     <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Method</h3>
                     <div className="space-y-3 mb-2">
-                        {recipe.method.map((row, index) => (
+                        {recipe.method.map((row:object, index:number):React.ReactElement => (
                             <div key={row.id} className="flex items-start gap-2">
                                 <span className="text-sm font-medium text-slate-400 mt-2 w-5">{index + 1}</span>
                                 <div className="flex-1">
