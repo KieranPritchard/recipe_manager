@@ -1,6 +1,156 @@
+import axios from "axios";
+import {useEffect, useState} from "react";
+import { useNavigate, useParams } from "react-router-dom"
+import {Sidebar} from "../components/ui/Sidebar";
+
 export default function Recipe() {
+    // Stores the recipe data
+    const [recipe, setRecipe] = useState([]);
+
+    // Brings in a navigation method
+    const navigate = useNavigate();
+
+    // Extracts the id from the parameter
+    const {id} = useParams()
+
+    // Use effect to check if the user is logged in based on backend
+    useEffect(() => {
+        // Defines the check user function
+        const checkUser = async () => {
+            try{
+                const response = await axios.get("api/auth")
+
+                // Checks if the status is 200 for authenicated
+                if (response.status !== 200) {
+                    // Redirects the user to the login page
+                    navigate("/login")
+                }
+            } catch (error) {
+                // Console logs the error
+                console.log(error)
+
+                // Redirects the user to the login page
+                navigate("/login")
+            }
+        }
+
+        // Calls the check user function
+        checkUser().then(() => {})
+    })
+
+    // Use effect to load the data from the api
+    useEffect(() => {
+        // Defines the function to get the recipe data
+        const getRecipeFromApi = async () => {
+            try {
+                // Fetches the recipe from the api
+                const response = await axios.get(`api/recipes/${id}`)
+
+                // Checks if the status is 200 for authenicated
+                if (response.status !== 200) {
+                    // Redirects the user to the login page
+                    navigate("/recipes")
+                }
+
+                // Sets the recipe data
+                setRecipe(response.data)
+            } catch (error) {
+                // Console logs the error
+                console.log(error)
+
+                // Redirects the user to the login page
+                navigate("/recipes")
+            }
+        }
+
+        // Calls get recipe from api
+        getRecipeFromApi().then(() => {})
+    }, [id])
+
     return (
-        <>
-        </>
+        <div className="flex h-screen">
+            <Sidebar />
+            <main className="flex-1 flex flex-col items-center bg-slate-50 px-4 py-12 overflow-hidden">
+                <div className="w-full max-w-2xl h-full bg-white p-8 rounded-xl shadow-sm border border-slate-200/80 overflow-y-auto">
+                    {/* Displays the title of the recipe*/}
+                    <div className="mb-6">
+                        <h1 className="font-bold text-2xl text-slate-900 tracking-tight">{recipe.name}</h1>
+                    </div>
+
+                    {/* Displays the metadata of the recipe*/}
+                    <div className={"grid grid-cols-2 gap-4"}>
+                        {/* Displays the serves for the recipe */}
+                        <div className="flex flex-col space-y-1.5 mb-4">
+                            <h3 className="text-sm font-medium text-slate-700">Serves</h3>
+                            <span className="text-xs text-slate-500 mt-1">{recipe.metadata.serves}</span>
+                        </div>
+
+                        {/* Displays difficulty*/}
+                        <div className="flex flex-col space-y-1.5 mb-4">
+                            <h3 className="text-sm font-medium text-slate-700">Difficulty</h3>
+                            <span className="text-xs text-slate-500 mt-1">{recipe.metadata.difficulty}/10</span>
+                        </div>
+
+                        {/* Displays prep time*/}
+                        <div className="flex flex-col space-y-1.5 mb-4">
+                            <h3 className="text-sm font-medium text-slate-700">Prep Time (mins)</h3>
+                            <span className="text-xs text-slate-500 mt-1">{recipe.metadata.prep}</span>
+                        </div>
+
+                        {/* Displays cook time*/}
+                        <div className="flex flex-col space-y-1.5 mb-4">
+                            <h3 className="text-sm font-medium text-slate-700">Prep Time (mins)</h3>
+                            <span className="text-xs text-slate-500 mt-1">{recipe.metadata.cook}</span>
+                        </div>
+                    </div>
+
+                    {/* Ingredients fields */}
+                    <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
+                    <div className="space-y-3">
+                        {recipe.ingredients.map(row => (
+                            <div key={row.id} className="flex items-start gap-2">
+                                <div className="flex-1">
+                                    <h4 className="text-sm font-medium text-slate-700">{row.name}</h4>
+                                </div>
+                                <div className="w-28">
+                                    <span className="text-sm font-medium text-slate-500">{row.amount}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Nutrition */}
+                    <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
+                    <div className="space-y-3">
+                        {recipe.nutrition.map(row => (
+                            <div key={row.id} className="flex items-start gap-2">
+                                <div className="flex-1">
+                                    <h4 className="text-sm font-medium text-slate-700">{row.name}</h4>
+                                </div>
+                                <div className="w-28">
+                                    <span className="text-sm font-medium text-slate-500">{row.amount}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Method */}
+                    <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Method</h3>
+                    <div className="space-y-3 mb-2">
+                        {recipe.method.map((row, index) => (
+                            <div key={row.id} className="flex items-start gap-2">
+                                <span className="text-sm font-medium text-slate-400 mt-2 w-5">{index + 1}</span>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium text-slate-500">
+                                        {row.method.value}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                </div>
+            </main>
+        </div>
     )
 }
