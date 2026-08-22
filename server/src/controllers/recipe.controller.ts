@@ -54,9 +54,17 @@ export const getRecipeById = async (req: Request, res: Response) => {
 
 export const addRecipe = async (req: Request, res: Response) => {
     try {
-        // Parses the result
-        const result = recipeSchema.safeParse(req.body)
-    
+        // userId isn't sent by the client, it comes from the session
+        if (!req.session.userId) {
+            return res.status(401).send({message: "Not logged in"})
+        }
+
+        // Parses the result, with userId attached from the session
+        const result = recipeSchema.safeParse({
+            ...req.body,
+            userId: req.session.userId
+        })
+
         // Checks if the result was successful
         if (!result.success) {
             return res.status(400).send({message: result.error})
