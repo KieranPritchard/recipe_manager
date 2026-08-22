@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Home, List, User } from 'lucide-react';
-import axios from 'axios';
+import axios, { type AxiosResponse} from 'axios';
 
 interface NavItem {
     label: string;
@@ -8,27 +8,27 @@ interface NavItem {
     icon: React.ElementType;
 }
 
-const getUserId = async (): Promise<string> => {
-    const response = await axios.get('/api/auth/');
+const getUserId:() => Promise<string> = async (): Promise<string> => {
+    const response:AxiosResponse = await axios.get('/api/auth/');
     return `/users/${response.data.userId}`;
 };
 
 // Custom hook to manage dynamic navigation items
-export const useNavItems = (): NavItem[] => {
+export const useNavItems:() => NavItem[] = (): NavItem[] => {
     const [userPath, setUserPath] = useState<string>('/users/profile'); // Fallback path while loading
 
-    useEffect(() => {
-        let isMounted = true;
+    useEffect(():() => void => {
+        let isMounted:boolean = true;
 
         getUserId()
-            .then((path) => {
+            .then((path:string):void => {
                 if (isMounted) setUserPath(path);
             })
-            .catch((err) => {
-                console.error('Failed to resolve user path:', err);
+            .catch((error:Error):void => {
+                console.error('Failed to resolve user path:', error);
             });
 
-        return () => {
+        return ():void => {
             isMounted = false;
         };
     }, []);
