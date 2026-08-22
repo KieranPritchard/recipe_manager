@@ -1,9 +1,9 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import React, { useContext, useState, type ReactNode, type Context} from "react";
 import * as z from "zod";
 
-type FormErrors = Record<string, string | null>;
+type FormErrors = Record<string, string | undefined>;
 
-interface FormContextType<T extends Record<string, any>> {
+export interface FormContextType<T extends Record<string, unknown> = Record<string, unknown>> {
     values: T;
     errors: FormErrors;
     handleChange: (name: keyof T & string, value: unknown) => void;
@@ -13,21 +13,21 @@ interface FormContextType<T extends Record<string, any>> {
 }
 
 // Creates the typing interface
-interface FormProviderProps<TSchema extends z.ZodType<any, any, any>> {
+interface FormProviderProps<TSchema extends z.ZodType> {
     children: ReactNode;
     schema: TSchema;
     initialValues?: Partial<z.infer<TSchema>>;
 }
 
 // Creates a form context
-const FormContext = createContext<FormContextType<any> | null>(null);
+const FormContext:Context<FormContextType> = React.createContext<FormContextType>(
+    {} as FormContextType
+);
 
 // Exports the form provider
-export function FormProvider<TSchema extends z.ZodType<any, any, any>>({
-    children,
-    schema,
-    initialValues = {}
-}: FormProviderProps<TSchema>) {
+export function FormProvider<
+    TSchema extends z.ZodType<Record<string, unknown>>
+>({ children, schema, initialValues }: FormProviderProps<TSchema>){
     type TData = z.infer<TSchema>;
 
     // Stores the values and the errors
@@ -35,26 +35,40 @@ export function FormProvider<TSchema extends z.ZodType<any, any, any>>({
     const [errors, setErrors] = useState<FormErrors>({});
 
     // Handler function to handle the changing inputs
-    const handleChange = (name: keyof TData & string, value: unknown) => {
-        setValues(prev => ({ ...prev, [name]: value }));
+    const handleChange = (name: keyof z.infer<TSchema> & string, value: unknown): void => {
+        setValues((prev) => ({
+            ...prev,
+            [name]: value,
+        } as z.infer<TSchema>));
     };
 
     // Handler function to validate field
-    const validateField = (name: keyof TData & string, value: unknown) => {
-        const shape = (schema as any).shape;
-        const fieldSchema = shape?.[name];
+    const validateField = (name: keyof TData & string, value: unknown): string | null => {
+        // Safeguard check if schema is an object schema
+        if (!(schema instanceof z.ZodObject)) {
+            // Returns null otherwise
+            return null;
+        }
+
+        // schema.shape is typed safely by Zod
+        const fieldSchema = schema.shape[name] as z.ZodTypeAny | undefined;
+
+        // Checks if there is not a schema
         if (!fieldSchema) return null;
 
+        // Parses the result
         const result = fieldSchema.safeParse(value);
+
+        // Returns the result
         return result.success ? null : result.error.issues[0]?.message ?? "Invalid field";
     };
 
     const handleBlur = (name: keyof TData & string) => {
         // Stores the result
-        const error = validateField(name, values[name]);
+        const error:string | null = validateField(name, values[name]);
 
         // Sets the errors
-        setErrors(prev => ({ ...prev, [name]: error }));
+        setErrors(prev => ({ ...prev, [name]: error ?? undefined}));
     };
 
     const validateAll = () => {
@@ -78,18 +92,28 @@ export function FormProvider<TSchema extends z.ZodType<any, any, any>>({
         // Sets the errors
         setErrors(fieldErrors);
 
-        // Returns the validaty is false
+        // Returns the validity is false
         return { valid: false as const, data: null };
     };
 
+    // Stores the context values
+    const contextValue: FormContextType<TData> = {
+        values,
+        errors,
+        handleChange,
+        handleBlur,
+        validateAll,
+        setValues,
+    };
+
     return (
-        <FormContext.Provider value={{ values, errors, handleChange, handleBlur, validateAll, setValues }}>
+        <FormContext.Provider value={contextValue as unknown as FormContextType}>
             {children}
         </FormContext.Provider>
     );
 }
 
-export function useForm<T extends Record<string, any>>() {
+export function useForm<T extends Record<string, unknown>>() {
     const context = useContext(FormContext) as FormContextType<T> | null;
     if (!context) throw new Error('useForm must be used within FormProvider');
     return context;

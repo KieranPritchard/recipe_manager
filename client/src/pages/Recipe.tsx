@@ -20,7 +20,7 @@ export default function Recipe():React.JSX.Element {
             try{
                 const response:AxiosResponse = await axios.get("api/auth")
 
-                // Checks if the status is 200 for authenicated
+                // Checks if the status is 200 for authenticated
                 if (response.status !== 200) {
                     // Redirects the user to the login page
                     navigate("/login")

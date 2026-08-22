@@ -7,11 +7,13 @@ import {
 } from 'lucide-react';
 import { useNavItems } from '../../hooks/NavItems';
 
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC = ():React.JSX.Element => {
+    // Stores the state of the sidebar
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
-    const toggleSidebar = () => {
-        setIsCollapsed((prev) => !prev);
+    // Handler function to toggle the sidebar
+    const toggleSidebar:() => void = ():void => {
+        setIsCollapsed((prev:boolean):boolean => !prev);
     };
 
     const navItems = useNavItems();
@@ -70,7 +72,7 @@ export const Sidebar: React.FC = () => {
             {/* Bottom Section: Profile or Logout */}
             <div className="border-t border-emerald-900/80 pt-4">
                 <button
-                    onClick={() => console.log('Logout clicked')}
+                    onClick={():void => console.log('Logout clicked')}
                     className="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-emerald-300/80 hover:bg-red-500/10 hover:text-red-400 transition-colors"
                 >
                     <LogOut size={22} className="shrink-0" />

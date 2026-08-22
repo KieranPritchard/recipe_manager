@@ -1,12 +1,13 @@
-import { Link, useNavigate } from "react-router-dom";
+import {Link, type NavigateFunction, useNavigate} from "react-router-dom";
 import { useForm } from "../../../context/FormContext";
 import FormField from "../../forms/FormField";
 import axios from "axios"
+import React from "react";
 
-export default function LoginForm() {
+export default function LoginForm():React.JSX.Element {
     // Brings in the validation function from the context
     const { validateAll } = useForm();
-    const navigate = useNavigate();
+    const navigate:NavigateFunction = useNavigate();
 
     // Handler function for submitting the form
     const onSubmit = async (e: React.FormEvent) => {

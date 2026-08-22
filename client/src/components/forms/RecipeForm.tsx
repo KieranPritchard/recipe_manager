@@ -1,7 +1,11 @@
 // RecipeForm.tsx
-import { useState } from "react";
+import React, { useState } from "react";
 import { recipeSchema } from "../../../../server/src/schemas/recipe.schema";
-import axios from "axios";
+import axios, { type AxiosResponse } from "axios";
+
+// userId isn't collected client-side, it's attached server-side from
+// the session — so validate against everything except that field
+const clientRecipeSchema = recipeSchema.omit({ userId: true });
 
 // Local types for the array rows — id is UI-only bookkeeping,
 // stripped out before validation against recipeSchema
@@ -11,9 +15,7 @@ type MethodRow = { id: number; value: string };
 
 type Difficulty = "easy" | "medium" | "hard";
 
-// Shape of the static (non-array) part of the form.
-// userId is intentionally excluded — it's attached server-side
-// from the authenticated session, not collected in the form
+// Shape of the static (non-array) part of the form
 interface RecipeDetails {
     name: string;
     metadata: {
@@ -24,12 +26,18 @@ interface RecipeDetails {
     };
 }
 
-// Error shapes, one per section, mirroring the schema structure
+// Error shapes, one per section, mirroring the schema structure.
+// metadata is now one slot per field instead of one shared string —
+// otherwise a bad "cook" value red-outlines serves/prep/difficulty too
 type DetailsErrors = {
     name?: string | null;
-    metadata?: string | null;
+    metadata?: Partial<Record<keyof RecipeDetails["metadata"], string | null>>;
 };
+
+// Stores the row errors
 type RowErrors = Record<number, string | null>; // id -> message
+
+// Stores the form errors
 type FormErrors = {
     details: DetailsErrors;
     ingredients: RowErrors;
@@ -39,14 +47,14 @@ type FormErrors = {
 
 // Shared input/select/textarea classes, matching FormField.tsx exactly
 // so every field in this form looks identical to your static ones
-const fieldClass = (hasError: boolean) =>
+const fieldClass: (hasError: boolean) => string = (hasError: boolean): string =>
     `w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
         hasError
             ? 'border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
             : 'border-slate-300 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
     }`;
 
-export function RecipeForm() {
+export function RecipeForm(): React.JSX.Element {
     // Counters for row ids, one per array, all starting at 0
     const [nextIngredientId, setNextIngredientId] = useState(1);
     const [nextNutritionId, setNextNutritionId] = useState(1);
@@ -55,7 +63,7 @@ export function RecipeForm() {
     // Static fields
     const [details, setDetails] = useState<RecipeDetails>({
         name: "",
-        metadata: { serves: 1, prep: 0, cook: 0, difficulty: "easy" }
+        metadata: { serves: 1, prep: 1, cook: 1, difficulty: "easy" }
     });
 
     // Dynamic arrays, seeded with one empty row each so the form
@@ -71,22 +79,16 @@ export function RecipeForm() {
         method: {}
     });
 
+    // Tracks submit state so the button can't be double-clicked into
+    // firing two POSTs, and so we can show something while it's in flight
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+
     // --- Static field handlers ---
 
-    async function getCurrentUser() {
-        try {
-            const response = await axios.get("api/auth");
-            return response.data.userId;
-        } catch (error) {
-            if (axios.isAxiosError(error) && error.response?.status === 401) {
-                // not logged in
-                return null;
-            }
-            throw error;
-        }
-    }
-
     const handleDetailsChange = <K extends keyof RecipeDetails>(name: K, value: RecipeDetails[K]) => {
+        console.log("[details] change:", name, value);
+        // Sets the data
         setDetails(prev => ({ ...prev, [name]: value }));
     };
 
@@ -94,17 +96,20 @@ export function RecipeForm() {
         name: K,
         value: RecipeDetails["metadata"][K]
     ) => {
+        console.log("[metadata] change:", name, value);
         setDetails(prev => ({ ...prev, metadata: { ...prev.metadata, [name]: value } }));
     };
 
     // --- Ingredient row handlers ---
 
     const addIngredient = () => {
+        console.log("[ingredients] add row, new id:", nextIngredientId);
         setIngredients(prev => [...prev, { id: nextIngredientId, name: "", amount: 0 }]);
         setNextIngredientId(id => id + 1);
     };
 
     const removeIngredient = (id: number) => {
+        console.log("[ingredients] remove row:", id);
         setIngredients(prev => prev.filter(row => row.id !== id));
         setErrors(prev => {
             const next = { ...prev.ingredients };
@@ -114,17 +119,20 @@ export function RecipeForm() {
     };
 
     const updateIngredient = (id: number, field: "name" | "amount", value: string | number) => {
+        console.log("[ingredients] update row:", id, field, value);
         setIngredients(prev => prev.map(row => (row.id === id ? { ...row, [field]: value } : row)));
     };
 
     // --- Nutrition row handlers (identical shape to ingredients) ---
 
     const addNutrition = () => {
+        console.log("[nutrition] add row, new id:", nextNutritionId);
         setNutrition(prev => [...prev, { id: nextNutritionId, name: "", amount: 0 }]);
         setNextNutritionId(id => id + 1);
     };
 
     const removeNutrition = (id: number) => {
+        console.log("[nutrition] remove row:", id);
         setNutrition(prev => prev.filter(row => row.id !== id));
         setErrors(prev => {
             const next = { ...prev.nutrition };
@@ -134,17 +142,20 @@ export function RecipeForm() {
     };
 
     const updateNutrition = (id: number, field: "name" | "amount", value: string | number) => {
+        console.log("[nutrition] update row:", id, field, value);
         setNutrition(prev => prev.map(row => (row.id === id ? { ...row, [field]: value } : row)));
     };
 
     // --- Method row handlers (plain strings, no field name needed) ---
 
     const addMethodStep = () => {
+        console.log("[method] add row, new id:", nextMethodId);
         setMethod(prev => [...prev, { id: nextMethodId, value: "" }]);
         setNextMethodId(id => id + 1);
     };
 
     const removeMethodStep = (id: number) => {
+        console.log("[method] remove row:", id);
         setMethod(prev => prev.filter(row => row.id !== id));
         setErrors(prev => {
             const next = { ...prev.method };
@@ -154,61 +165,114 @@ export function RecipeForm() {
     };
 
     const updateMethodStep = (id: number, value: string) => {
+        console.log("[method] update row:", id, value);
         setMethod(prev => prev.map(row => (row.id === id ? { ...row, value } : row)));
     };
 
-    // --- Submit: assembles the full shape, validates once against
+    // --- Submit: assembles the full shape, validates once, then posts ---
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
+        // userId isn't collected here, it comes from the session server-side
         const candidate = {
             name: details.name,
-            userId: getCurrentUser(),
             metadata: details.metadata,
             ingredients: ingredients.map(({ name, amount }) => ({ name, amount })),
             nutrition: nutrition.map(({ name, amount }) => ({ name, amount })),
             method: method.map(row => row.value)
         };
 
-        const result = recipeSchema.safeParse(candidate);
+        console.log("[submit] candidate before validation:", candidate);
 
-        if (result.success) {
-            setErrors({ details: {}, ingredients: {}, nutrition: {}, method: {} });
-            console.log("Recipe ready to save:", result.data);
-            // e.g. POST result.data to your Express API here
+        const result = clientRecipeSchema.safeParse(candidate);
+
+        if (!result.success) {
+            console.log("[submit] validation FAILED, issues:", result.error.issues);
+
+            // Walks the zod issues and routes each one back to the section
+            // and row it came from, using issue.path to figure out where
+            const nextErrors: FormErrors = { details: {}, ingredients: {}, nutrition: {}, method: {} };
+
+            result.error.issues.forEach(issue => {
+                console.log("[submit] routing issue:", issue.path, "->", issue.message);
+                const [section, index] = issue.path;
+
+                if (section === "name") {
+                    nextErrors.details.name = issue.message;
+                    return;
+                }
+
+                // metadata issues come in two shapes: whole-object
+                // (path is ["metadata"]) or per-field (["metadata", "serves"])
+                if (section === "metadata") {
+                    const metadataField = issue.path[1];
+                    nextErrors.details.metadata = {
+                        ...nextErrors.details.metadata,
+                        ...(typeof metadataField === "string"
+                            ? { [metadataField]: issue.message }
+                            : {})
+                    };
+                    return;
+                }
+
+                if (section === "ingredients" && typeof index === "number") {
+                    const rowId = ingredients[index]?.id;
+                    if (rowId !== undefined) nextErrors.ingredients[rowId] = issue.message;
+                    return;
+                }
+
+                if (section === "nutrition" && typeof index === "number") {
+                    const rowId = nutrition[index]?.id;
+                    if (rowId !== undefined) nextErrors.nutrition[rowId] = issue.message;
+                    return;
+                }
+
+                if (section === "method" && typeof index === "number") {
+                    const rowId = method[index]?.id;
+                    if (rowId !== undefined) nextErrors.method[rowId] = issue.message;
+                    return;
+                }
+
+                // Fallback for anything not matching a known section,
+                // so it surfaces instead of vanishing
+                setSubmitError(prev => prev ?? issue.message);
+            });
+
+            console.log("[submit] final error state:", nextErrors);
+            setErrors(nextErrors);
             return;
         }
 
-        // Walks the zod issues and routes each one back to the section
-        // and row it came from, using issue.path to figure out where
-        const nextErrors: FormErrors = { details: {}, ingredients: {}, nutrition: {}, method: {} };
+        console.log("[submit] validation PASSED, posting:", result.data);
 
-        result.error.issues.forEach(issue => {
-            const [section, index] = issue.path;
+        // Clears old errors and old submit error before firing the request
+        setErrors({ details: {}, ingredients: {}, nutrition: {}, method: {} });
+        setSubmitError(null);
+        setSubmitting(true);
 
-            if (section === "name" || section === "metadata") {
-                nextErrors.details[section as keyof DetailsErrors] = issue.message;
-                return;
+        try {
+            // Session cookie carries the userId, so it's not in the body
+            const response: AxiosResponse = await axios.post("/api/recipes", result.data, {
+                withCredentials: true
+            });
+
+            console.log("[submit] recipe saved, response:", response.status, response.data);
+            // e.g. redirect to the recipe page or reset the form here
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                console.log("[submit] axios error:", error.response?.status, error.response?.data ?? error.message);
+            } else {
+                console.log("[submit] non-axios error:", error);
             }
 
-            if (section === "ingredients" && typeof index === "number") {
-                const rowId = ingredients[index]?.id;
-                if (rowId !== undefined) nextErrors.ingredients[rowId] = issue.message;
-                return;
+            if (axios.isAxiosError(error) && error.response?.status === 401) {
+                setSubmitError("You need to be logged in to save a recipe.");
+            } else {
+                setSubmitError("Something went wrong saving the recipe. Try again.");
             }
-
-            if (section === "nutrition" && typeof index === "number") {
-                const rowId = nutrition[index]?.id;
-                if (rowId !== undefined) nextErrors.nutrition[rowId] = issue.message;
-                return;
-            }
-
-            if (section === "method" && typeof index === "number") {
-                const rowId = method[index]?.id;
-                if (rowId !== undefined) nextErrors.method[rowId] = issue.message;
-            }
-        });
-
-        setErrors(nextErrors);
+        } finally {
+            console.log("[submit] done, submitting -> false");
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -243,8 +307,13 @@ export function RecipeForm() {
                         value={details.metadata.serves}
                         onChange={e => handleMetadataChange("serves", Number(e.target.value))}
                         placeholder="Serves"
-                        className={fieldClass(Boolean(errors.details.metadata))}
+                        className={fieldClass(Boolean(errors.details.metadata?.serves))}
                     />
+                    {errors.details.metadata?.serves && (
+                        <span className="text-xs font-medium text-red-500 mt-1">
+                            {errors.details.metadata.serves}
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex flex-col space-y-1.5 mb-4">
@@ -255,12 +324,17 @@ export function RecipeForm() {
                         id="difficulty"
                         value={details.metadata.difficulty}
                         onChange={e => handleMetadataChange("difficulty", e.target.value as Difficulty)}
-                        className={fieldClass(Boolean(errors.details.metadata))}
+                        className={fieldClass(Boolean(errors.details.metadata?.difficulty))}
                     >
                         <option value="easy">Easy</option>
                         <option value="medium">Medium</option>
                         <option value="hard">Hard</option>
                     </select>
+                    {errors.details.metadata?.difficulty && (
+                        <span className="text-xs font-medium text-red-500 mt-1">
+                            {errors.details.metadata.difficulty}
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex flex-col space-y-1.5 mb-4">
@@ -274,8 +348,13 @@ export function RecipeForm() {
                         value={details.metadata.prep}
                         onChange={e => handleMetadataChange("prep", Number(e.target.value))}
                         placeholder="Prep time"
-                        className={fieldClass(Boolean(errors.details.metadata))}
+                        className={fieldClass(Boolean(errors.details.metadata?.prep))}
                     />
+                    {errors.details.metadata?.prep && (
+                        <span className="text-xs font-medium text-red-500 mt-1">
+                            {errors.details.metadata.prep}
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex flex-col space-y-1.5 mb-4">
@@ -289,15 +368,15 @@ export function RecipeForm() {
                         value={details.metadata.cook}
                         onChange={e => handleMetadataChange("cook", Number(e.target.value))}
                         placeholder="Cook time"
-                        className={fieldClass(Boolean(errors.details.metadata))}
+                        className={fieldClass(Boolean(errors.details.metadata?.cook))}
                     />
+                    {errors.details.metadata?.cook && (
+                        <span className="text-xs font-medium text-red-500 mt-1">
+                            {errors.details.metadata.cook}
+                        </span>
+                    )}
                 </div>
             </div>
-            {errors.details.metadata && (
-                <span className="text-xs font-medium text-red-500 -mt-2 mb-4 block">
-                    {errors.details.metadata}
-                </span>
-            )}
 
             {/* --- Ingredients --- */}
             <h3 className="text-sm font-semibold text-slate-700 mt-6 mb-2">Ingredients</h3>
@@ -430,12 +509,20 @@ export function RecipeForm() {
                 + Add step
             </button>
 
+            {submitError && (
+                <span className="text-xs font-medium text-red-500 mb-2 block">{submitError}</span>
+            )}
+
             <button
                 type="button"
-                onClick={handleSubmit}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors duration-150"
+                onClick={() => {
+                    console.log("[submit] button click registered");
+                    handleSubmit();
+                }}
+                disabled={submitting}
+                className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors duration-150"
             >
-                Save recipe
+                {submitting ? "Saving..." : "Save recipe"}
             </button>
         </div>
     );

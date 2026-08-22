@@ -1,15 +1,17 @@
-// FormField.tsx
 import { useForm } from "../../context/FormContext";
+import React from "react";
 
+// Stores the types for the props
 interface FormFieldProps {
     name: string;
     label: string;
     type: string;
 }
 
-export default function FormField({ name, label, type = 'text' }: FormFieldProps) {
+export default function FormField({ name, label, type = 'text' }: FormFieldProps):React.JSX.Element {
+    // Stores the functions
     const { values, errors, handleChange, handleBlur } = useForm();
-    const hasError = Boolean(errors[name]);
+    const hasError:boolean = Boolean(errors[name]);
 
     return (
         <div className="flex flex-col space-y-1.5 mb-4">
@@ -24,8 +26,8 @@ export default function FormField({ name, label, type = 'text' }: FormFieldProps
                 onBlur={() => handleBlur(name)}
                 className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
                     hasError 
-                        ? 'border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
-                        : 'border-slate-300 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                        ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' 
+                        : 'border-slate-300 hover:border-slate-400 focus:ring-2 focus:ring-emerald-500/20'
                 }`}
             />
             {hasError && (

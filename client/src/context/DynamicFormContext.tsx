@@ -4,7 +4,7 @@ import * as z from "zod";
 type FieldErrors = Record<string, string | null>;
 type ItemErrors = Record<number, FieldErrors>; // itemId -> fieldName -> error
 
-interface DynamicFormContextType<TItem extends Record<string, any>> {
+interface DynamicFormContextType<TItem extends Record<string, unknown>> {
     items: Array<{ id: number } & TItem>;
     errors: ItemErrors;
     addItem: (initial?: Partial<TItem>) => number; // returns new item's id
