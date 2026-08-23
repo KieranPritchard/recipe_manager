@@ -23,34 +23,33 @@ export const getRecipes = async (req:Request, res:Response) => {
 
 export const getRecipeById = async (req: Request, res: Response) => {
     try {
-        // Parses the id
-        const result = objectIdSchema.safeParse(req.params.id)
+        // Parses the id with Zod schema
+        const result = objectIdSchema.safeParse(req.params.id);
 
-        // Checks if the result was successful
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            return res.status(400).json({
+                message: "Invalid recipe ID format",
+                errors: result.error.flatten()
+            });
         }
 
-        // Stores the collection to query
-        const database = client.db("recipe_manager")
+        const database = client.db("recipe_manager");
+        const recipes = database.collection("recipes");
 
-        // Stores the users collection
-        const recipes = database.collection("recipes")
+        // Queries the database for the recipe
+        const foundRecipe = await recipes.findOne({ _id: result.data });
 
-        // Querys the database for the user
-        const foundRecipe = await recipes.findOne({_id: result.data})
-        
-        // Checks if the user was not found
         if (!foundRecipe) {
-            return res.status(404).json({ message: "User not found" });
+            return res.status(404).json({ message: "Recipe not found" });
         }
 
-        res.status(200).json({ recipe: foundRecipe });
+        // Returns recipe object directly to match frontend setRecipe(response.data)
+        return res.status(200).json(foundRecipe);
     } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+        console.error("Error fetching recipe:", error);
+        return res.status(500).json({ message: "Internal server error" });
     }
-}
+};
 
 export const addRecipe = async (req: Request, res: Response) => {
     try {

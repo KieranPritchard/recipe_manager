@@ -8,7 +8,7 @@ import axios, {type AxiosResponse} from "axios";
 export default function Recipes():React.JSX.Element {
     // State to store the recipes and current user
     const [currentRecipes, setCurrentRecipes] = useState([])
-    const [currentUserId, setCurrentUserId] = useState<number>(undefined)
+    const [currentUserId, setCurrentUserId] = useState<number>()
 
     // Brings in a navigation method
     const navigate:NavigateFunction = useNavigate();

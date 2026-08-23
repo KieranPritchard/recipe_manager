@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Trash, Edit3Icon } from "lucide-react";
 
+// Exports the recipe type
 export interface Recipe {
     _id: string;
     title: string;
@@ -12,11 +13,13 @@ export interface Recipe {
     };
 }
 
+// Stores the props for the recipe cards
 interface RecipeCardProps {
     recipe: Recipe;
 }
 
 export function RecipeCard({ recipe }: RecipeCardProps) {
+
     return (
         <div className="w-full bg-white p-5 rounded-xl shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow">
             <div className="mb-4">

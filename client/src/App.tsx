@@ -19,7 +19,7 @@ function App() {
         <Route path='/recipes' element={<Recipes />} />
         <Route path='/recipes/:id' element={<Recipe />} />
         <Route path='/new-recipe' element={<NewRecipe />} />
-        <Route path='/list' element={<List />} />
+        <Route path='/new-recipe' element={<NewRecipe />} />
       </Routes>
     </BrowserRouter>
   )
