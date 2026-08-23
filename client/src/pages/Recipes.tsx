@@ -1,10 +1,15 @@
 import { Plus } from "lucide-react";
 import { Sidebar } from "../components/ui/Sidebar";
+import {RecipeCard} from "../components/ui/RecipeCard";
 import {type NavigateFunction, useNavigate} from "react-router-dom";
-import React, { useEffect } from "react";
+import React, {useEffect, useState} from "react";
 import axios, {type AxiosResponse} from "axios";
 
 export default function Recipes():React.JSX.Element {
+    // State to store the recipes and current user
+    const [currentRecipes, setCurrentRecipes] = useState([])
+    const [currentUserId, setCurrentUserId] = useState<number>(undefined)
+
     // Brings in a navigation method
     const navigate:NavigateFunction = useNavigate();
 
@@ -20,6 +25,9 @@ export default function Recipes():React.JSX.Element {
                     // Redirects the user to the login page
                     navigate("/login")
                 }
+
+                // Sets the current user
+                setCurrentUserId(response.data.userId)
             } catch (error) {
                 // Logs the error to the console
                 console.log(error)
@@ -31,6 +39,39 @@ export default function Recipes():React.JSX.Element {
         // Calls the check user function
         checkUser().then(():void => {})
     })
+
+    // Use effect to load in the recipes from the database
+    useEffect(():void => {
+        // Defines the fetch recipes function
+        const fetchRecipes:() => Promise<void> = async ():Promise<void> => {
+          try {
+              // Gets a response from the api
+              const response:AxiosResponse = await axios.get("api/recipes")
+
+              // Checks if the status is not 200
+              if (response.status !== 200) {
+                  // Redirects the user to the login page
+                  navigate("/recipes")
+              }
+
+              // Stores the recipes
+              const recipesData = response.data.recipes
+
+              // Filters the recipe to the current user
+              const userRecipes = recipesData.filter(recipe => recipe.userId === currentUserId)
+
+              // Sets the user recipes
+              setCurrentRecipes(userRecipes)
+          } catch (error) {
+              // Logs the error to the console
+              console.log(error)
+              // Redirects the user to the login page
+              navigate("/recipes")
+          }
+        }
+
+        fetchRecipes()
+    });
 
     return (
         <div className="flex min-h-screen">
@@ -46,6 +87,10 @@ export default function Recipes():React.JSX.Element {
                             <Plus />Add Recipe
                         </button>
                     </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 mt-3 w-full">
+                    {currentRecipes.map(currentRecipe => <RecipeCard recipe={currentRecipe} />)}
                 </div>
             </main>
         </div>

@@ -1,52 +1,71 @@
-import React from "react";
-import {Link} from "react-router-dom";
-import {Trash, Edit3Icon, Edit3} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Trash, Edit3Icon } from "lucide-react";
 
-export function RecipeCard(recipe: object) {
+export interface Recipe {
+    _id: string;
+    title: string;
+    metadata: {
+        serves: number | string;
+        difficulty: string;
+        prep: number | string;
+        cook: number | string;
+    };
+}
+
+interface RecipeCardProps {
+    recipe: Recipe;
+}
+
+export function RecipeCard({ recipe }: RecipeCardProps) {
     return (
-        <div className="w-full bg-white p-4 rounded-xl shadow-sm border border-slate-200/80">
-            {/* Header showing the basic information about the recipe */}
-            <div className="mb-6">
-                <h3 className="font-bold text-2xl text-slate-900 tracking-tight">Sign In</h3>
+        <div className="w-full bg-white p-5 rounded-xl shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow">
+            <div className="mb-4">
+                <h3 className="font-bold text-xl text-slate-900 tracking-tight">
+                    {recipe.name}
+                </h3>
 
-                <div className="grid grid-cols-2 gap-4 mt-4">
-                    <p className="text-sm text-slate-500 mt-1">
-                        Serves <span className="font-bold text-slate-900">{recipe.metadata.serves}</span>
+                <div className="grid grid-cols-2 gap-3 mt-4">
+                    <p className="text-sm text-slate-500">
+                        Serves <span className="font-semibold text-slate-900">{recipe.metadata.serves}</span>
                     </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Difficulty <span className="font-bold text-slate-900">{recipe.metadata.difficulty}</span>
+                    <p className="text-sm text-slate-500">
+                        Difficulty <span className="font-semibold text-slate-900">{recipe.metadata.difficulty}</span>
                     </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Prep Time (Mins) <span className="font-bold text-slate-900">{recipe.metadata.prep}</span>
+                    <p className="text-sm text-slate-500">
+                        Prep Time <span className="font-semibold text-slate-900">{recipe.metadata.prep}m</span>
                     </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                        Cook Time (Mins) <span className="font-bold text-slate-900">{recipe.metadata.cook}</span>
+                    <p className="text-sm text-slate-500">
+                        Cook Time <span className="font-semibold text-slate-900">{recipe.metadata.cook}m</span>
                     </p>
                 </div>
+            </div>
 
-                <div className="flex justify-between text-sm text-slate-600 pt-3 border-t border-slate-100">
-                    <Link
-                        to="/recipe/{recipe._id}"
-                        className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+                <Link
+                    to={`/recipe/${recipe._id}`}
+                    className="font-semibold text-sm text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
+                >
+                    View Recipe
+                </Link>
+
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        className="p-2 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                        aria-label="Edit recipe"
                     >
-                        View Recipe
-                    </Link>
+                        <Edit3Icon className="w-4 h-4" />
+                    </button>
 
-                    <div>
-                        <button
-                            className="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
-                        >
-                            <Edit3Icon />
-                        </button>
-
-                        <button
-                            className="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer"
-                        >
-                            <Trash />
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        className="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        aria-label="Delete recipe"
+                    >
+                        <Trash className="w-4 h-4" />
+                    </button>
                 </div>
             </div>
         </div>
-    )
+    );
 }
