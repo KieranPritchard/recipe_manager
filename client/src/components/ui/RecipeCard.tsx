@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Trash, Edit3Icon } from "lucide-react";
+import {useNavigate} from "react-router-dom";
 
 // Exports the recipe type
 export interface Recipe {
@@ -19,6 +20,14 @@ interface RecipeCardProps {
 }
 
 export function RecipeCard({ recipe }: RecipeCardProps) {
+    // Sets up the navigation hook
+    const navigate = useNavigate();
+
+    // Function to handle the edits
+    const handleEdit:()=>void = ():void => {
+        // Redirects the user to the correct page
+        navigate(`/edit-recipe/${recipe._id}`)
+    }
 
     return (
         <div className="w-full bg-white p-5 rounded-xl shadow-sm border border-slate-200/80 hover:shadow-md transition-shadow">
@@ -45,7 +54,7 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
 
             <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
                 <Link
-                    to={`/recipe/${recipe._id}`}
+                    to={`/recipes/${recipe._id}`}
                     className="font-semibold text-sm text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
                 >
                     View Recipe
@@ -53,6 +62,7 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
 
                 <div className="flex items-center gap-2">
                     <button
+                        onClick={():void => handleEdit()}
                         type="button"
                         className="p-2 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                         aria-label="Edit recipe"
