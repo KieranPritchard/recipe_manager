@@ -3,7 +3,7 @@ import './App.css'
 import Login from './pages/Login'
 import User from './pages/User'
 import Recipes from './pages/Recipes'
-import List from './pages/ShoppingList'
+import List from "./pages/ShoppingList"
 import SignUp from './pages/SignUp'
 import NewRecipe from './pages/NewRecipe'
 import Recipe from './pages/Recipe'
@@ -21,6 +21,7 @@ function App() {
         <Route path='/recipes/:id' element={<Recipe />} />
         <Route path='/new-recipe' element={<NewRecipe />} />
         <Route path='/edit-recipe/:id' element={<EditRecipe />} />
+        <Route path={'/list'} element={<List />} />
       </Routes>
     </BrowserRouter>
   )
