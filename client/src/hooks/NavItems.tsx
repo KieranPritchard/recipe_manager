@@ -36,6 +36,5 @@ export const useNavItems:() => NavItem[] = (): NavItem[] => {
     return [
         { label: 'Home', path: '/recipes', icon: Home },
         { label: 'Shopping List', path: '/list', icon: List },
-        { label: 'Users', path: userPath, icon: User },
     ];
 };
