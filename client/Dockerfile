@@ -1,4 +1,4 @@
-FROM debian:latest
+FROM node:20-slim
 LABEL authors="kieranpritchard"
 
 # Sets app up the client directory

@@ -1,0 +1,31 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    environment:
+      - MONGODB_INITDB_ROOT_USERNAME=${MONGO_USER:-user}
+      - MONGODB_INITDB_ROOT_PASSWORD=${MONGO_PASS:-pass}
+      - MONGO_INITDB_DATABASE="recipe-manager"
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d
+      - db:/data/db
+      - configdb:/data/configdb
+      - mongot:/data/mongot
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+volumes:
+  db:
+  configdb:
+  mongot:
