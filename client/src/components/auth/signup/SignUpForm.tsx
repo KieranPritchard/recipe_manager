@@ -16,11 +16,16 @@ export default function SignUpForm() {
         const { valid, data } = validateAll();
         if (valid) {
             try {
+                // Sends the new user data for adding to the users
                 const response = await axios.post('/api/users', data, {
                     headers: { 'Content-Type': 'application/json' },
                     withCredentials: true
                 });
+
+                // Logsin the sign in as successful
                 console.log('Sign up successful:', response.data);
+
+                // Navigates to the login
                 navigate("/login");
             } catch (error) {
                 if (axios.isAxiosError(error)) {

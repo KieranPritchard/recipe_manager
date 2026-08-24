@@ -17,13 +17,18 @@ export default function LoginForm():React.JSX.Element {
         const { valid, data } = validateAll();
         if (valid) {
             try {
+                // Sends a post request with the login data
                 const response:AxiosResponse = await axios.post('/api/auth/', data, {
                     headers: { 'Content-Type': 'application/json' },
                     withCredentials: true
                 });
+                // Logs the login as successful
                 console.log('Login successful:', response.data);
+
+                // Navigates to recipes
                 navigate("/recipes");
             } catch (error) {
+                // Checks and displays the correct errors
                 if (axios.isAxiosError(error)) {
                     console.error('Login failed:', error.response?.data?.message ?? error.message);
                 } else {

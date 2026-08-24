@@ -4,13 +4,10 @@ import { z } from "zod";
 import { recipeSchema } from "../../../../server/src/schemas/recipe.schema";
 import axios, { type AxiosResponse } from "axios";
 
-// userId isn't collected client-side, it's attached server-side from
-// the session — so validate against everything except that field
+// Omits the recipe from the recipe schema
 const clientRecipeSchema = recipeSchema.omit({ userId: true });
 
-// Derived straight from the schema, so this stays in sync automatically
-// if recipe.schema.ts ever changes shape — this is what a parent page
-// needs to hand in as default values
+// Gets the form values
 type RecipeFormValues = z.infer<typeof clientRecipeSchema>;
 
 // Local types for the array rows — id is UI-only bookkeeping,
@@ -33,8 +30,6 @@ interface RecipeDetails {
 }
 
 // Error shapes, one per section, mirroring the schema structure.
-// metadata is now one slot per field instead of one shared string —
-// otherwise a bad "cook" value red-outlines serves/prep/difficulty too
 type DetailsErrors = {
     name?: string | null;
     metadata?: Partial<Record<keyof RecipeDetails["metadata"], string | null>>;
@@ -51,8 +46,7 @@ type FormErrors = {
     method: RowErrors;
 };
 
-// Shared input/select/textarea classes, matching FormField.tsx exactly
-// so every field in this form looks identical to your static ones
+// Shared input/select/textarea classes
 const fieldClass: (hasError: boolean) => string = (hasError: boolean): string =>
     `w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
         hasError
@@ -102,6 +96,7 @@ export function RecipeForm({ initialRecipe, recipeId, onSuccess }: RecipeFormPro
         () => toMethodRows(initialRecipe?.method).length
     );
 
+    // Sets the details and sets the blank fields to default
     const [details, setDetails] = useState<RecipeDetails>(() => ({
         name: initialRecipe?.name ?? "",
         metadata: {

@@ -22,8 +22,8 @@ export default function FormField({ name, label, type = 'text' }: FormFieldProps
                 id={name}
                 type={type}
                 value={values[name] ?? ''}
-                onChange={(e) => handleChange(name, e.target.value)}
-                onBlur={() => handleBlur(name)}
+                onChange={(e):void => handleChange(name, e.target.value)}
+                onBlur={():void => handleBlur(name)}
                 className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${
                     hasError 
                         ? 'border-red-400 focus:ring-2 focus:ring-red-500/20' 

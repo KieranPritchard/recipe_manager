@@ -9,16 +9,16 @@ interface ModalProps {
     children: React.ReactNode;
 }
 
-export function Modal({isOpen, onClose, title, children}:ModalProps) {
+export function Modal({isOpen, onClose, title, children}:ModalProps):React.JSX.Element | null {
     // Use effect to close on the escape key
-    useEffect(() => {
+    useEffect(():() => void => {
         // Handler function to handle the escape key
-        const handleEsc = (e) => {
+        const handleEsc = (e):void => {
             // Checks if the key is escape
             if (e.key === 'Escape') onClose()
         }
         if (isOpen) document.addEventListener('keydown', handleEsc);
-        return () => document.removeEventListener('keydown', handleEsc);
+        return ():void => document.removeEventListener('keydown', handleEsc);
     }, [isOpen, onClose]);
 
     // Use effect to stop scrolling

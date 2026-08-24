@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { 
-    ChevronLeft, 
-    ChevronRight,
-    LogOut, 
+import {
+    LogOut, MenuIcon,
 } from 'lucide-react';
 import { useNavItems } from '../../hooks/NavItems';
 
@@ -37,7 +35,7 @@ export const Sidebar: React.FC = ():React.JSX.Element => {
                         aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                         className="p-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 hover:text-emerald-100 transition-colors ml-auto"
                     >
-                        {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+                        {isCollapsed ? <MenuIcon size={20} /> : <MenuIcon size={20} />}
                     </button>
                 </div>
 
