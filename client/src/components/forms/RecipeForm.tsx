@@ -1,11 +1,17 @@
 // RecipeForm.tsx
 import React, { useState } from "react";
+import { z } from "zod";
 import { recipeSchema } from "../../../../server/src/schemas/recipe.schema";
 import axios, { type AxiosResponse } from "axios";
 
 // userId isn't collected client-side, it's attached server-side from
 // the session — so validate against everything except that field
 const clientRecipeSchema = recipeSchema.omit({ userId: true });
+
+// Derived straight from the schema, so this stays in sync automatically
+// if recipe.schema.ts ever changes shape — this is what a parent page
+// needs to hand in as default values
+type RecipeFormValues = z.infer<typeof clientRecipeSchema>;
 
 // Local types for the array rows — id is UI-only bookkeeping,
 // stripped out before validation against recipeSchema
@@ -54,23 +60,67 @@ const fieldClass: (hasError: boolean) => string = (hasError: boolean): string =>
             : 'border-slate-300 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
     }`;
 
-export function RecipeForm(): React.JSX.Element {
-    // Counters for row ids, one per array, all starting at 0
-    const [nextIngredientId, setNextIngredientId] = useState(1);
-    const [nextNutritionId, setNextNutritionId] = useState(1);
-    const [nextMethodId, setNextMethodId] = useState(1);
+// Turns a flat {name, amount}[] (what the API/schema stores) into
+// row objects with UI-only sequential ids. Falls back to a single
+// blank row so the section isn't empty when there's nothing to seed.
+function toAmountRows<T extends { name: string; amount: number }>(
+    items: readonly T[] | undefined
+): IngredientRow[] {
+    if (!items || items.length === 0) return [{ id: 0, name: "", amount: 0 }];
+    return items.map((item, index) => ({ id: index, name: item.name, amount: item.amount }));
+}
 
-    // Static fields
-    const [details, setDetails] = useState<RecipeDetails>({
-        name: "",
-        metadata: { serves: 1, prep: 1, cook: 1, difficulty: "easy" }
-    });
+// Same idea for method steps, which are plain strings rather than objects
+function toMethodRows(steps: readonly string[] | undefined): MethodRow[] {
+    if (!steps || steps.length === 0) return [{ id: 0, value: "" }];
+    return steps.map((value, index) => ({ id: index, value }));
+}
 
-    // Dynamic arrays, seeded with one empty row each so the form
-    // isn't blank on load — ids start at 0, counters above start at 1
-    const [ingredients, setIngredients] = useState<IngredientRow[]>([{ id: 0, name: "", amount: 0 }]);
-    const [nutrition, setNutrition] = useState<NutritionRow[]>([{ id: 0, name: "", amount: 0 }]);
-    const [method, setMethod] = useState<MethodRow[]>([{ id: 0, value: "" }]);
+interface RecipeFormProps {
+    // Default values for editing an existing recipe. Omit for a
+    // blank "new recipe" form.
+    initialRecipe?: RecipeFormValues;
+    // When present, submit does a PUT to /api/recipes/:recipeId
+    // (edit) instead of a POST to /api/recipes (create).
+    recipeId?: string;
+    // Called with the server response body after a successful save,
+    // so the parent page can redirect, show a toast, etc.
+    onSuccess?: (data: unknown) => void;
+}
+
+export function RecipeForm({ initialRecipe, recipeId, onSuccess }: RecipeFormProps): React.JSX.Element {
+    // Counters for row ids, one per array. Start after whatever rows
+    // were seeded from initialRecipe so newly-added rows never collide
+    // with an existing row's id.
+    const [nextIngredientId, setNextIngredientId] = useState(
+        () => toAmountRows(initialRecipe?.ingredients).length
+    );
+    const [nextNutritionId, setNextNutritionId] = useState(
+        () => toAmountRows(initialRecipe?.nutrition).length
+    );
+    const [nextMethodId, setNextMethodId] = useState(
+        () => toMethodRows(initialRecipe?.method).length
+    );
+
+    const [details, setDetails] = useState<RecipeDetails>(() => ({
+        name: initialRecipe?.name ?? "",
+        metadata: {
+            serves: initialRecipe?.metadata?.serves ?? 1,
+            prep: initialRecipe?.metadata?.prep ?? 1,
+            cook: initialRecipe?.metadata?.cook ?? 1,
+            difficulty: (initialRecipe?.metadata?.difficulty as Difficulty) ?? "easy"
+        }
+    }));
+
+    // Dynamic arrays, seeded from initialRecipe if given, otherwise a
+    // single empty row each so the form isn't blank on load
+    const [ingredients, setIngredients] = useState<IngredientRow[]>(() =>
+        toAmountRows(initialRecipe?.ingredients)
+    );
+    const [nutrition, setNutrition] = useState<NutritionRow[]>(() =>
+        toAmountRows(initialRecipe?.nutrition)
+    );
+    const [method, setMethod] = useState<MethodRow[]>(() => toMethodRows(initialRecipe?.method));
 
     const [errors, setErrors] = useState<FormErrors>({
         details: {},
@@ -80,7 +130,7 @@ export function RecipeForm(): React.JSX.Element {
     });
 
     // Tracks submit state so the button can't be double-clicked into
-    // firing two POSTs, and so we can show something while it's in flight
+    // firing two requests, and so we can show something while it's in flight
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -88,7 +138,6 @@ export function RecipeForm(): React.JSX.Element {
 
     const handleDetailsChange = <K extends keyof RecipeDetails>(name: K, value: RecipeDetails[K]) => {
         console.log("[details] change:", name, value);
-        // Sets the data
         setDetails(prev => ({ ...prev, [name]: value }));
     };
 
@@ -169,7 +218,7 @@ export function RecipeForm(): React.JSX.Element {
         setMethod(prev => prev.map(row => (row.id === id ? { ...row, value } : row)));
     };
 
-    // --- Submit: assembles the full shape, validates once, then posts ---
+    // --- Submit: assembles the full shape, validates once, then posts/puts ---
 
     const handleSubmit = async () => {
         // userId isn't collected here, it comes from the session server-side
@@ -188,8 +237,6 @@ export function RecipeForm(): React.JSX.Element {
         if (!result.success) {
             console.log("[submit] validation FAILED, issues:", result.error.issues);
 
-            // Walks the zod issues and routes each one back to the section
-            // and row it came from, using issue.path to figure out where
             const nextErrors: FormErrors = { details: {}, ingredients: {}, nutrition: {}, method: {} };
 
             result.error.issues.forEach(issue => {
@@ -201,8 +248,6 @@ export function RecipeForm(): React.JSX.Element {
                     return;
                 }
 
-                // metadata issues come in two shapes: whole-object
-                // (path is ["metadata"]) or per-field (["metadata", "serves"])
                 if (section === "metadata") {
                     const metadataField = issue.path[1];
                     nextErrors.details.metadata = {
@@ -232,8 +277,6 @@ export function RecipeForm(): React.JSX.Element {
                     return;
                 }
 
-                // Fallback for anything not matching a known section,
-                // so it surfaces instead of vanishing
                 setSubmitError(prev => prev ?? issue.message);
             });
 
@@ -244,19 +287,20 @@ export function RecipeForm(): React.JSX.Element {
 
         console.log("[submit] validation PASSED, posting:", result.data);
 
-        // Clears old errors and old submit error before firing the request
         setErrors({ details: {}, ingredients: {}, nutrition: {}, method: {} });
         setSubmitError(null);
         setSubmitting(true);
 
         try {
-            // Session cookie carries the userId, so it's not in the body
-            const response: AxiosResponse = await axios.post("/api/recipes", result.data, {
-                withCredentials: true
-            });
+            // Session cookie carries the userId, so it's not in the body.
+            // Edit mode (recipeId present) PUTs to the existing recipe;
+            // create mode POSTs a new one.
+            const response: AxiosResponse = recipeId
+                ? await axios.put(`/api/recipes/${recipeId}`, result.data, { withCredentials: true })
+                : await axios.post("/api/recipes", result.data, { withCredentials: true });
 
             console.log("[submit] recipe saved, response:", response.status, response.data);
-            // e.g. redirect to the recipe page or reset the form here
+            onSuccess?.(response.data);
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 console.log("[submit] axios error:", error.response?.status, error.response?.data ?? error.message);
@@ -522,7 +566,7 @@ export function RecipeForm(): React.JSX.Element {
                 disabled={submitting}
                 className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors duration-150"
             >
-                {submitting ? "Saving..." : "Save recipe"}
+                {submitting ? "Saving..." : recipeId ? "Update recipe" : "Save recipe"}
             </button>
         </div>
     );

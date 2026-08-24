@@ -7,6 +7,7 @@ import List from './pages/ShoppingList'
 import SignUp from './pages/SignUp'
 import NewRecipe from './pages/NewRecipe'
 import Recipe from './pages/Recipe'
+import EditRecipe from "./pages/EditRecipe";
 
 function App() {
   return (
@@ -19,7 +20,7 @@ function App() {
         <Route path='/recipes' element={<Recipes />} />
         <Route path='/recipes/:id' element={<Recipe />} />
         <Route path='/new-recipe' element={<NewRecipe />} />
-        <Route path='/new-recipe' element={<NewRecipe />} />
+        <Route path='/edit-recipe/:id' element={<EditRecipe />} />
       </Routes>
     </BrowserRouter>
   )

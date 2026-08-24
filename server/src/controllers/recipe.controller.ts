@@ -93,11 +93,14 @@ export const addRecipe = async (req: Request, res: Response) => {
 
 export const updateRecipe = async (req: Request, res: Response) => {
     try {
-        // Parses the id and user information
         const idValidationResult = objectIdSchema.safeParse(req.params.id)
-        const recipeValidationResult = recipeSchema.safeParse(req.body)
-    
-        // Checks if the result was successful
+
+        // userId comes from the session, not the client — same as create
+        const recipeValidationResult = recipeSchema.safeParse({
+            ...req.body,
+            userId: req.session.userId // adjust to wherever your auth middleware actually puts it
+        })
+
         if (!idValidationResult.success || !recipeValidationResult.success) {
             return res.status(400).send({
                 message: [
@@ -107,16 +110,10 @@ export const updateRecipe = async (req: Request, res: Response) => {
             })
         }
 
-        // Stores the collection to query
         const database = client.db("recipe_manager")
-
-        // Stores the users collection
         const recipes = database.collection("recipes")
-
-        // Querys the database for the user
         const filter = {_id: idValidationResult.data}
 
-        // Prepares the update document field
         const updateDoc = {
             $set: {
                 name: recipeValidationResult.data.name,
@@ -128,12 +125,10 @@ export const updateRecipe = async (req: Request, res: Response) => {
             }
         }
 
-        // Updates the recipe
         const result = await recipes.updateOne(filter, updateDoc)
 
         res.status(200).json({ recipe: result });
     } catch (error) {
-        // Sends an error result
         res.status(500).send({message: error})
     }
 }

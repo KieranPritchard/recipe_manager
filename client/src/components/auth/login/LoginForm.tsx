@@ -1,7 +1,7 @@
 import {Link, type NavigateFunction, useNavigate} from "react-router-dom";
 import { useForm } from "../../../context/FormContext";
 import FormField from "../../forms/FormField";
-import axios from "axios"
+import axios, {type AxiosResponse} from "axios"
 import React from "react";
 
 export default function LoginForm():React.JSX.Element {
@@ -17,7 +17,7 @@ export default function LoginForm():React.JSX.Element {
         const { valid, data } = validateAll();
         if (valid) {
             try {
-                const response = await axios.post('/api/auth/', data, {
+                const response:AxiosResponse = await axios.post('/api/auth/', data, {
                     headers: { 'Content-Type': 'application/json' },
                     withCredentials: true
                 });

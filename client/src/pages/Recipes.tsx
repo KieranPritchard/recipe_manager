@@ -55,7 +55,7 @@ export default function Recipes():React.JSX.Element {
               }
 
               // Stores the recipes
-              const recipesData = response.data.recipes
+              const recipesData  = response.data.recipes
 
               // Filters the recipe to the current user
               const userRecipes = recipesData.filter(recipe => recipe.userId === currentUserId)
@@ -70,7 +70,7 @@ export default function Recipes():React.JSX.Element {
           }
         }
 
-        fetchRecipes()
+        fetchRecipes().then(():void => {})
     });
 
     return (
