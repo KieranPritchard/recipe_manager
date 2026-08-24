@@ -1,21 +1,22 @@
 FROM node:20-slim
-LABEL authors="kieranpritchard"
 
-# Sets app up the client directory
 WORKDIR /app
 
-# Copies everything accross
+# Copy package manifests first for caching
+COPY package*.json ./
+
+RUN npm ci
+
+# Copy client source code
 COPY . .
 
-# Runs a clean install
-RUN npm ci
 RUN npm run build
 
-# Adds a user group and user
-RUN addgroup --system --gid 1001 users
-RUN adduser --system --uid 1001 client
+# Create non-root user
+RUN groupadd -g 1001 appgroup && \
+    useradd -u 1001 -g appgroup -s /bin/sh appuser
 
-USER client
+USER appuser
 
 EXPOSE 5173
 
