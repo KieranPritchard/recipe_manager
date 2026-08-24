@@ -1,13 +1,13 @@
 import { Plus } from "lucide-react";
 import { Sidebar } from "../components/ui/Sidebar";
-import {RecipeCard} from "../components/ui/RecipeCard";
+import {type Recipe, RecipeCard} from "../components/ui/RecipeCard";
 import {type NavigateFunction, useNavigate} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import axios, {type AxiosResponse} from "axios";
 
 export default function Recipes():React.JSX.Element {
     // State to store the recipes and current user
-    const [currentRecipes, setCurrentRecipes] = useState([])
+    const [currentRecipes, setCurrentRecipes] = useState<Recipe[]>([]);
     const [currentUserId, setCurrentUserId] = useState<number>()
 
     // Brings in a navigation method
@@ -55,10 +55,10 @@ export default function Recipes():React.JSX.Element {
               }
 
               // Stores the recipes
-              const recipesData  = response.data.recipes
+              const recipesData:Recipe[]  = response.data.recipes
 
               // Filters the recipe to the current user
-              const userRecipes = recipesData.filter(recipe => recipe.userId === currentUserId)
+              const userRecipes:Recipe[] = recipesData.filter((recipe: Recipe) => recipe.userId === currentUserId);
 
               // Sets the user recipes
               setCurrentRecipes(userRecipes)

@@ -7,6 +7,7 @@ import axios, {type AxiosResponse} from "axios";
 
 // Exports the recipe type
 export interface Recipe {
+    userId?: string;
     _id: string;
     name: string;
     metadata: {

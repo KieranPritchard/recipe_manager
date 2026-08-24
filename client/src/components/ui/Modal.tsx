@@ -13,7 +13,7 @@ export function Modal({isOpen, onClose, title, children}:ModalProps):React.JSX.E
     // Use effect to close on the escape key
     useEffect(():() => void => {
         // Handler function to handle the escape key
-        const handleEsc = (e):void => {
+        const handleEsc:(e:KeyboardEvent) => void = (e:KeyboardEvent):void => {
             // Checks if the key is escape
             if (e.key === 'Escape') onClose()
         }

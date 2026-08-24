@@ -13,6 +13,10 @@ export default function FormField({ name, label, type = 'text' }: FormFieldProps
     const { values, errors, handleChange, handleBlur } = useForm();
     const hasError:boolean = Boolean(errors[name]);
 
+    const fieldValue = (typeof values[name] === 'string' || typeof values[name] === 'number')
+        ? values[name]
+        : '';
+
     return (
         <div className="flex flex-col space-y-1.5 mb-4">
             <label htmlFor={name} className="text-sm font-medium text-slate-700">
@@ -21,7 +25,7 @@ export default function FormField({ name, label, type = 'text' }: FormFieldProps
             <input
                 id={name}
                 type={type}
-                value={values[name] ?? ''}
+                value={fieldValue}
                 onChange={(e):void => handleChange(name, e.target.value)}
                 onBlur={():void => handleBlur(name)}
                 className={`w-full px-3 py-2 text-sm text-slate-900 bg-white border rounded-lg outline-none transition-all duration-150 ${

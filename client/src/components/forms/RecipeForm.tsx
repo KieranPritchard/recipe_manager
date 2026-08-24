@@ -1,7 +1,7 @@
 // RecipeForm.tsx
 import React, { useState } from "react";
 import { z } from "zod";
-import { recipeSchema } from "../../../../server/src/schemas/recipe.schema";
+import { recipeSchema } from "../../schemas/recipe.schema";
 import axios, { type AxiosResponse } from "axios";
 
 // Omits the recipe from the recipe schema
