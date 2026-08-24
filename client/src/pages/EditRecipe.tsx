@@ -13,21 +13,25 @@ export default function EditRecipe() {
 
     // Use effect to check if the user is logged in based on backend
     useEffect((): void => {
-        const checkUser: () => Promise<void> = async (): Promise<void> => {
+        // Defines the check user function
+        const checkUser:() => Promise<void> = async (): Promise<void> => {
             try {
-                const response: AxiosResponse = await axios.get("/api/auth")
+                // Added leading slash for absolute route targeting
+                const response: AxiosResponse = await axios.get("/api/auth");
 
-                if (response.status !== 200) {
-                    navigate("/login")
+                if (response.status === 200) {
+                    console.log(response.data);
+                } else {
+                    navigate("/login");
                 }
             } catch (error) {
-                console.log(error)
-                navigate("/login")
+                console.error("Authentication failed:", error);
+                navigate("/login");
             }
-        }
+        };
 
-        checkUser().then((): void => {})
-    }, [navigate])
+        checkUser().then(():void => {});
+    }, [navigate]);
 
     return (
         <div className="flex h-screen">

@@ -33,23 +33,27 @@ export default function List():React.JSX.Element {
     // Brings in a navigation method
     const navigate:NavigateFunction = useNavigate();
 
-    // Use effect to check if the user is logged in based on backend
-    useEffect(():void => {
-        const checkUser:() => Promise<void> = async ():Promise<void> => {
-            try{
-                const response:AxiosResponse = await axios.get("/api/auth")
+    // Use effect to check if the user is logged in based on backend.
+    useEffect((): void => {
+        // Defines the check user function
+        const checkUser:() => Promise<void> = async (): Promise<void> => {
+            try {
+                // Added leading slash for absolute route targeting
+                const response: AxiosResponse = await axios.get("/api/auth");
 
-                if (response.status !== 200) {
-                    navigate("/login")
+                if (response.status === 200) {
+                    console.log(response.data);
+                } else {
+                    navigate("/login");
                 }
             } catch (error) {
-                console.log(error)
-                navigate("/login")
+                console.error("Authentication failed:", error);
+                navigate("/login");
             }
-        }
+        };
 
-        checkUser().then(():void => {})
-    }, [navigate])
+        checkUser().then(():void => {});
+    }, [navigate]);
 
     // Pulled out so both the initial load and post-add/delete refresh
     // can call the same fetch
@@ -69,6 +73,7 @@ export default function List():React.JSX.Element {
 
     // Use effect to load in the list items from the database
     useEffect(():void => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchListItems().then(():void => {})
     }, [])
 

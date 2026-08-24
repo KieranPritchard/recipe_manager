@@ -13,65 +13,75 @@ export default function Recipes():React.JSX.Element {
     // Brings in a navigation method
     const navigate:NavigateFunction = useNavigate();
 
-    // Use effect to check if the user is logged in based on backend
-    useEffect(():void => {
+    // Use effect to check if the user function is working
+    useEffect((): void => {
         // Defines the check user function
-        const checkUser:() => Promise<void> = async ():Promise<void> => {
-            try{
-                const response:AxiosResponse = await axios.get("api/auth")
+        const checkUser:() => Promise<void> = async (): Promise<void> => {
+            try {
+                // Added leading slash for absolute route targeting
+                const response: AxiosResponse = await axios.get("/api/auth");
 
-                // Checks if the status is 200 for authenticated
-                if (response.status !== 200) {
-                    // Redirects the user to the login page
-                    navigate("/login")
+                if (response.status === 200) {
+                    setCurrentUserId(response.data.userId);
+                } else {
+                    navigate("/login");
                 }
-
-                // Sets the current user
-                setCurrentUserId(response.data.userId)
             } catch (error) {
-                // Logs the error to the console
-                console.log(error)
-                // Redirects the user to the login page
-                navigate("/login")
+                console.error("Authentication failed:", error);
+                setCurrentUserId(undefined); // Clear stale user state
+                navigate("/login");
             }
-        }
+        };
 
-        // Calls the check user function
-        checkUser().then(():void => {})
-    })
+        checkUser().then(():void => {});
+    }, [navigate]);
 
     // Use effect to load in the recipes from the database
-    useEffect(():void => {
+    // Use effect to load in the recipes from the database
+    useEffect(() => {
+        let isMounted = true;
+
         // Defines the fetch recipes function
-        const fetchRecipes:() => Promise<void> = async ():Promise<void> => {
-          try {
-              // Gets a response from the api
-              const response:AxiosResponse = await axios.get("api/recipes")
+        const fetchRecipes: () => Promise<void> = async (): Promise<void> => {
+            try {
+                // Gets a response from the api
+                const response: AxiosResponse = await axios.get("/api/recipes", {
+                    withCredentials: true,
+                });
 
-              // Checks if the status is not 200
-              if (response.status !== 200) {
-                  // Redirects the user to the login page
-                  navigate("/recipes")
-              }
+                // Checks if the status is not 200
+                if (response.status !== 200) {
+                    // Redirects the user to the login page
+                    navigate("/login");
+                    return;
+                }
 
-              // Stores the recipes
-              const recipesData:Recipe[]  = response.data.recipes
+                if (isMounted) {
+                    // Stores the recipes
+                    const recipesData: Recipe[] = response.data.recipes;
 
-              // Filters the recipe to the current user
-              const userRecipes:Recipe[] = recipesData.filter((recipe: Recipe) => recipe.userId === currentUserId);
+                    // Filters the recipe to the current user
+                    const userRecipes: Recipe[] = recipesData.filter(
+                        (recipe: Recipe) => recipe.userId === currentUserId
+                    );
 
-              // Sets the user recipes
-              setCurrentRecipes(userRecipes)
-          } catch (error) {
-              // Logs the error to the console
-              console.log(error)
-              // Redirects the user to the login page
-              navigate("/recipes")
-          }
-        }
+                    // Sets the user recipes
+                    setCurrentRecipes(userRecipes);
+                }
+            } catch (error) {
+                // Logs the error to the console
+                console.log(error);
+                // Redirects the user to the login page
+                navigate("/login");
+            }
+        };
 
-        fetchRecipes().then(():void => {})
-    });
+        fetchRecipes().then((): void => {});
+
+        return (): void => {
+            isMounted = false;
+        };
+    }, [currentUserId, navigate]);
 
     return (
         <div className="flex min-h-screen">

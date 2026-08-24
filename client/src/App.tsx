@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import Login from './pages/Login'
-import User from './pages/User'
 import Recipes from './pages/Recipes'
 import List from "./pages/ShoppingList"
 import SignUp from './pages/SignUp'
@@ -16,7 +15,6 @@ function App() {
         <Route path='/' element={<Navigate to="/login" replace />} />
         <Route path='/login' element={<Login/>} />
         <Route path='/signup' element={<SignUp />} />
-        <Route path='/user/:id' element={<User />} />
         <Route path='/recipes' element={<Recipes />} />
         <Route path='/recipes/:id' element={<Recipe />} />
         <Route path='/new-recipe' element={<NewRecipe />} />

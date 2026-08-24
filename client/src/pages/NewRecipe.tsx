@@ -9,29 +9,26 @@ export default function NewRecipe():React.JSX.Element {
     const navigate:NavigateFunction = useNavigate()
 
     // Use effect to check if the user is logged in based on backend
-    useEffect(():void => {
+    useEffect((): void => {
         // Defines the check user function
-        const checkUser:() => Promise<void> = async ():Promise<void> => {
-            try{
-                const response:AxiosResponse = await axios.get("api/auth")
+        const checkUser:() => Promise<void> = async (): Promise<void> => {
+            try {
+                // Added leading slash for absolute route targeting
+                const response: AxiosResponse = await axios.get("/api/auth");
 
-                // Checks if the status is 200 for authenticated
-                if (response.status !== 200) {
-                    // Redirects the user to the login page
-                    navigate("/login")
+                if (response.status === 200) {
+                    console.log(response.data);
+                } else {
+                    navigate("/login");
                 }
             } catch (error) {
-                // Logs the console
-                console.log(error)
-
-                // Redirects the user to the login page
-                navigate("/login")
+                console.error("Authentication failed:", error);
+                navigate("/login");
             }
-        }
+        };
 
-        // Calls the check user function
-        checkUser().then(():void => {})
-    })
+        checkUser().then(():void => {});
+    }, [navigate]);
 
     return (
         <div className="flex h-screen">
