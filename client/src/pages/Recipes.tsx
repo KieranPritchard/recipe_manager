@@ -89,7 +89,7 @@ export default function Recipes():React.JSX.Element {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 mt-3 w-full">
+                <div className="grid grid-cols-1 md:grid-cols-3 mt-3 gap-2 w-full">
                     {currentRecipes.map(currentRecipe => <RecipeCard recipe={currentRecipe} />)}
                 </div>
             </main>
