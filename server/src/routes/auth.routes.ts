@@ -1,5 +1,5 @@
 import { Router } from "express";
-import {authenticateUser, loginUser, logout} from "../controllers/auth.controller.js";
+import { authenticateUser, loginUser, logout, resetPassword } from "../controllers/auth.controller.js";
 
 // Creates the router object
 const router = Router();
@@ -8,6 +8,7 @@ const router = Router();
 router.post("/", loginUser)
 router.get("/", authenticateUser)
 router.get("/logout", logout)
+router.post("/reset-password", resetPassword)
 
 // Exports the router
 export default router;

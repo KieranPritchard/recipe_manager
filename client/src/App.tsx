@@ -7,6 +7,7 @@ import SignUp from './pages/SignUp'
 import NewRecipe from './pages/NewRecipe'
 import Recipe from './pages/Recipe'
 import EditRecipe from "./pages/EditRecipe";
+import ForgotPassword from "./pages/ForgotPassword";
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Route path='/' element={<Navigate to="/login" replace />} />
         <Route path='/login' element={<Login/>} />
         <Route path='/signup' element={<SignUp />} />
+        <Route path='/forgot-password' element={<ForgotPassword />} />
         <Route path='/recipes' element={<Recipes />} />
         <Route path='/recipes/:id' element={<Recipe />} />
         <Route path='/new-recipe' element={<NewRecipe />} />

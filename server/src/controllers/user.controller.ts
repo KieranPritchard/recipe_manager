@@ -1,178 +1,193 @@
-import express, { json, type Request, type Response } from 'express';
+import { type Request, type Response } from 'express';
 import { client } from "../config/db.js";
-import crypto from "crypto"
+import crypto from "crypto";
 import { objectIdSchema } from '../schemas/id.schema.js';
 import { NewUserSchema } from '../schemas/newUserSchema.schema.js';
+import { type UserDocument, type NewUser, type MessageResponse } from '../types/models.js';
+import { type WithId } from 'mongodb';
 
-// Function to get all of the users
-export const getAllUsers = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// GET /api/users/
+// ---------------------------------------------------------------------------
+
+export const getAllUsers = async (
+    _req: Request,
+    res: Response<{ users: WithId<UserDocument>[] } | MessageResponse>
+): Promise<void> => {
     try {
-        // Stores the collection to query
         const database = client.db("recipe_manager")
+        const users = database.collection<UserDocument>("users")
 
-        // Stores the users collection
-        const users = database.collection("users")
-
-        // Querys the database
+        // Query the database
         const allUsers = await users.find().toArray()
 
-        // Returns a response with all of the users
-        res.status(200).send({users: allUsers})
-    } catch (error) {
-        res.status(500).send({message: error})
+        res.status(200).json({ users: allUsers })
+    } catch (error: unknown) {
+        console.error('[getAllUsers] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const getUserById = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// GET /api/users/:id
+// ---------------------------------------------------------------------------
+
+export const getUserById = async (
+    req: Request<{ id: string }>,
+    res: Response<{ user: WithId<UserDocument> } | MessageResponse>
+): Promise<void> => {
     try {
         // Parses the id
         const result = objectIdSchema.safeParse(req.params.id)
-    
-        // Checks if the result was successful
+
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: "Invalid user ID format" })
+            return
         }
 
-        // Stores the collection to query
         const database = client.db("recipe_manager")
+        const users = database.collection<UserDocument>("users")
 
-        // Stores the users collection
-        const users = database.collection("users")
+        const foundUser = await users.findOne({ _id: result.data })
 
-        // Querys the database for the user
-        const foundUser = await users.findOne({_id: result.data})
-        
-        // Checks if the user was not found
         if (!foundUser) {
-            return res.status(404).json({ message: "User not found" });
+            res.status(404).json({ message: "User not found" })
+            return
         }
 
-        res.status(200).json({ user: foundUser });
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+        res.status(200).json({ user: foundUser })
+    } catch (error: unknown) {
+        console.error('[getUserById] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const addUser = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// POST /api/users/
+// ---------------------------------------------------------------------------
+
+export const addUser = async (
+    req: Request,
+    res: Response<Omit<UserDocument, 'passwordHash'> | MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the result
         const result = NewUserSchema.safeParse(req.body)
-    
-        // Checks if the result was successful
+
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: result.error.issues[0]?.message ?? "Invalid request body" })
+            return
         }
 
-        // Stores the database to be used
         const database = client.db("recipe_manager")
+        const users = database.collection<UserDocument>("users")
 
-        // Stores the users collection
-        const users = database.collection("users")
-
-        // Creates document for new user
+        // Create document for new user
         const now = new Date();
-        const newUser = {
+        const newUser: NewUser & { createdAt: Date; updatedAt: Date } = {
             ...result.data,
             createdAt: now,
             updatedAt: now,
         }
 
-        // Creates the password hash
+        // Hash the plain-text password with SHA-256
         const hash = crypto.createHash("sha256")
             .update(newUser.password)
             .digest("hex")
-        
-        // Stores hash under passwordHash and removes plain text password fields
+
+        // Store hash under passwordHash and remove plain-text password fields
         const { password: _pw, confirmPassword: _cp, ...userWithoutPassword } = newUser
-        const userToInsert = { ...userWithoutPassword, passwordHash: hash }
+        const userToInsert: Omit<UserDocument, '_id'> = { ...userWithoutPassword, passwordHash: hash }
 
-        // Inserts one user into database
-        const insertResult = await users.insertOne(userToInsert)
+        const insertResult = await users.insertOne(userToInsert as UserDocument)
 
-        // Sends a response
-        res.status(201).json({ _id: insertResult.insertedId, ...userToInsert });
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+        res.status(201).json({ _id: insertResult.insertedId, ...userWithoutPassword })
+    } catch (error: unknown) {
+        console.error('[addUser] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const updateUser = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// PUT /api/users/:id
+// ---------------------------------------------------------------------------
+
+export const updateUser = async (
+    req: Request<{ id: string }>,
+    res: Response<{ user: object } | MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the id and user information
         const idValidationResult = objectIdSchema.safeParse(req.params.id)
         const userValidationResult = NewUserSchema.safeParse(req.body)
-    
-        // Checks if the result was successful
+
         if (!idValidationResult.success || !userValidationResult.success) {
-            return res.status(400).send({
-                message: [
-                    ...(!idValidationResult.success ? [idValidationResult.error] : []),
-                    ...(!userValidationResult.success ? [userValidationResult.error] : [])
-                ]
-            })
+            const messages: string[] = [
+                ...(!idValidationResult.success ? ["Invalid user ID format"] : []),
+                ...(!userValidationResult.success
+                    ? userValidationResult.error.issues.map(i => i.message)
+                    : [])
+            ]
+            res.status(400).json({ message: messages.join('; ') })
+            return
         }
 
-        // Stores the collection to query
         const database = client.db("recipe_manager")
+        const users = database.collection<UserDocument>("users")
 
-        // Stores the users collection
-        const users = database.collection("users")
+        const filter = { _id: idValidationResult.data }
 
-        // Querys the database for the user
-        const filter = {_id: idValidationResult.data}
+        // Hash the new password
+        const newHash = crypto.createHash("sha256")
+            .update(userValidationResult.data.password)
+            .digest("hex")
 
-        // Prepares the update document field
         const now = new Date();
         const updateDoc = {
             $set: {
                 email: userValidationResult.data.email,
                 displayName: userValidationResult.data.displayName,
-                passwordHash: userValidationResult.data.password,
-                updatedAt: now
+                passwordHash: newHash,
+                updatedAt: now,
             }
         }
 
-        // Updates the user
         const result = await users.updateOne(filter, updateDoc)
 
-        res.status(200).json({ user: result });
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+        res.status(200).json({ user: result })
+    } catch (error: unknown) {
+        console.error('[updateUser] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const deleteUser = async (req:Request, res:Response) => {
+// ---------------------------------------------------------------------------
+// DELETE /api/users/:id
+// ---------------------------------------------------------------------------
+
+export const deleteUser = async (
+    req: Request<{ id: string }>,
+    res: Response<MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the id
         const result = objectIdSchema.safeParse(req.params.id)
 
-        // Checks if the result was successful
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: "Invalid user ID format" })
+            return
         }
 
-        // Stores the collection to query
         const database = client.db("recipe_manager")
+        const users = database.collection<UserDocument>("users")
 
-        // Stores the users collection
-        const users = database.collection("users")
-
-        // Stores the query
-        const query = {_id: result.data}
-
-        // Deletes the data
+        const query = { _id: result.data }
         const deleteResult = await users.deleteOne(query)
 
         if (deleteResult.deletedCount === 1) {
-            res.status(200).send({message: "User successfully deleted"})
+            res.status(200).json({ message: "User successfully deleted" })
         } else {
-            res.status(404).send({message: "User not found"})
+            res.status(404).json({ message: "User not found" })
         }
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[deleteUser] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }

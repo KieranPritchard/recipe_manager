@@ -56,7 +56,7 @@ export default function LoginForm():React.JSX.Element {
                     <FormField name="password" label="Password" type="password" />
                     <div className="flex justify-end -mt-2">
                         <Link
-                            to="#forgot-password" 
+                            to="/forgot-password" 
                             className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
                         >
                             Forgot password?

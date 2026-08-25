@@ -2,166 +2,180 @@ import { type Request, type Response } from 'express';
 import { client } from "../config/db.js";
 import { recipeSchema } from '../schemas/recipe.schema.js';
 import { objectIdSchema } from '../schemas/id.schema.js';
+import { type Recipe, type RecipeDocument, type MessageResponse } from '../types/models.js';
+import { type WithId } from 'mongodb';
 
-export const getRecipes = async (req:Request, res:Response) => {
-    try{
-        // Stores the database collection to query
+// ---------------------------------------------------------------------------
+// GET /api/recipes/
+// ---------------------------------------------------------------------------
+
+export const getRecipes = async (
+    _req: Request,
+    res: Response<{ recipes: WithId<RecipeDocument>[] } | MessageResponse>
+): Promise<void> => {
+    try {
         const database = client.db("recipe_manager")
+        const recipes = database.collection<RecipeDocument>("recipes")
 
-        // Stores the recipes collection
-        const recipes = database.collection("recipes")
-
-        // Gets all the recipes
         const allRecipes = await recipes.find().toArray()
 
-        // Returns a response with all the results
-        res.status(200).send({recipes: allRecipes})
-    } catch (error) {
-        res.status(500).send({message: error})
+        res.status(200).json({ recipes: allRecipes })
+    } catch (error: unknown) {
+        console.error('[getRecipes] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const getRecipeById = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// GET /api/recipes/:id
+// ---------------------------------------------------------------------------
+
+export const getRecipeById = async (
+    req: Request<{ id: string }>,
+    res: Response<WithId<RecipeDocument> | MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the id with Zod schema
         const result = objectIdSchema.safeParse(req.params.id);
 
         if (!result.success) {
-            return res.status(400).json({
+            res.status(400).json({
                 message: "Invalid recipe ID format",
-                errors: result.error.flatten()
             });
+            return
         }
 
         const database = client.db("recipe_manager");
-        const recipes = database.collection("recipes");
+        const recipes = database.collection<RecipeDocument>("recipes");
 
-        // Queries the database for the recipe
         const foundRecipe = await recipes.findOne({ _id: result.data });
 
         if (!foundRecipe) {
-            return res.status(404).json({ message: "Recipe not found" });
+            res.status(404).json({ message: "Recipe not found" });
+            return
         }
 
         // Returns recipe object directly to match frontend setRecipe(response.data)
-        return res.status(200).json(foundRecipe);
-    } catch (error) {
-        console.error("Error fetching recipe:", error);
-        return res.status(500).json({ message: "Internal server error" });
+        res.status(200).json(foundRecipe);
+    } catch (error: unknown) {
+        console.error('[getRecipeById] error:', error);
+        res.status(500).json({ message: "Internal server error" });
     }
 };
 
-export const addRecipe = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// POST /api/recipes/
+// ---------------------------------------------------------------------------
+
+export const addRecipe = async (
+    req: Request,
+    res: Response<WithId<Recipe> | MessageResponse>
+): Promise<void> => {
     try {
-        // userId isn't sent by the client, it comes from the session
+        // userId isn't sent by the client — it comes from the session
         if (!req.session.userId) {
-            return res.status(401).send({message: "Not logged in"})
+            res.status(401).json({ message: "Not logged in" })
+            return
         }
 
-        // Parses the result, with userId attached from the session
         const result = recipeSchema.safeParse({
             ...req.body,
             userId: req.session.userId
         })
 
-        // Checks if the result was successful
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: result.error.issues[0]?.message ?? "Invalid request body" })
+            return
         }
 
-        // Stores the database to be used
         const database = client.db("recipe_manager")
+        const recipes = database.collection<RecipeDocument>("recipes")
 
-        // Stores the users collection
-        const recipes = database.collection("recipes")
+        const newRecipe: Recipe = { ...result.data }
+        const insertResult = await recipes.insertOne(newRecipe as RecipeDocument)
 
-        // Creates document for new recipe
-        const newRecipe = {
-            ...result.data,
-        }
-
-        // Inserts one user into database
-        const insertResult = await recipes.insertOne(newRecipe)
-
-        // Sends a response
         res.status(201).json({ _id: insertResult.insertedId, ...newRecipe });
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[addRecipe] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const updateRecipe = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// PUT /api/recipes/:id
+// ---------------------------------------------------------------------------
+
+export const updateRecipe = async (
+    req: Request<{ id: string }>,
+    res: Response<{ recipe: object } | MessageResponse>
+): Promise<void> => {
     try {
         const idValidationResult = objectIdSchema.safeParse(req.params.id)
 
         // userId comes from the session, not the client — same as create
         const recipeValidationResult = recipeSchema.safeParse({
             ...req.body,
-            userId: req.session.userId // adjust to wherever your auth middleware actually puts it
+            userId: req.session.userId
         })
 
         if (!idValidationResult.success || !recipeValidationResult.success) {
-            return res.status(400).send({
-                message: [
-                    ...(!idValidationResult.success ? [idValidationResult.error] : []),
-                    ...(!recipeValidationResult.success ? [recipeValidationResult.error] : [])
-                ]
-            })
+            const messages: string[] = [
+                ...(!idValidationResult.success ? ["Invalid recipe ID format"] : []),
+                ...(!recipeValidationResult.success
+                    ? recipeValidationResult.error.issues.map(i => i.message)
+                    : [])
+            ]
+            res.status(400).json({ message: messages.join('; ') })
+            return
         }
 
         const database = client.db("recipe_manager")
-        const recipes = database.collection("recipes")
-        const filter = {_id: idValidationResult.data}
+        const recipes = database.collection<RecipeDocument>("recipes")
+        const filter = { _id: idValidationResult.data }
+
+        const { name, userId, metadata, ingredients, nutrition, method } = recipeValidationResult.data
 
         const updateDoc = {
-            $set: {
-                name: recipeValidationResult.data.name,
-                userId: recipeValidationResult.data.userId,
-                metadata: recipeValidationResult.data.metadata,
-                ingredients: recipeValidationResult.data.ingredients,
-                nutrition: recipeValidationResult.data.nutrition,
-                method: recipeValidationResult.data.method
-            }
+            $set: { name, userId, metadata, ingredients, nutrition, method }
         }
 
         const result = await recipes.updateOne(filter, updateDoc)
 
         res.status(200).json({ recipe: result });
-    } catch (error) {
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[updateRecipe] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const deleteRecipe = async (req:Request, res:Response) => {
+// ---------------------------------------------------------------------------
+// DELETE /api/recipes/:id
+// ---------------------------------------------------------------------------
+
+export const deleteRecipe = async (
+    req: Request<{ id: string }>,
+    res: Response<MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the id
         const result = objectIdSchema.safeParse(req.params.id)
 
-        // Checks if the result was successful
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: "Invalid recipe ID format" })
+            return
         }
 
-        // Stores the collection to query
         const database = client.db("recipe_manager")
+        const recipes = database.collection<RecipeDocument>("recipes")
 
-        // Stores the users collection
-        const recipes = database.collection("recipes")
-
-        // Stores the query
-        const query = {_id: result.data}
-
-        // Deletes the data
+        const query = { _id: result.data }
         const deleteResult = await recipes.deleteOne(query)
 
         if (deleteResult.deletedCount === 1) {
-            res.status(200).send({message: "User successfully deleted"})
+            res.status(200).json({ message: "Recipe successfully deleted" })
         } else {
-            res.status(404).send({message: "User not found"})
+            res.status(404).json({ message: "Recipe not found" })
         }
-    } catch (error) {
-        // Sends an error result
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[deleteRecipe] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }

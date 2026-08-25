@@ -1,36 +1,55 @@
-import {client} from "../config/db.js";
+import { client } from "../config/db.js";
 import { type Request, type Response } from 'express';
 import { objectIdSchema } from "../schemas/id.schema.js";
-import {z} from "zod";
+import { z } from "zod";
+import { type ListItemDocument, type MessageResponse } from '../types/models.js';
+import { type WithId } from 'mongodb';
+
+// ---------------------------------------------------------------------------
+// Validation schema for list items (kept here as it is list-specific)
+// ---------------------------------------------------------------------------
 
 const itemSchema = z.object({
-    name: z.string().min(1),
+    name: z.string().min(1, { message: "Item name cannot be empty" }),
     userId: z.string().min(1),
 })
 
-export const getList = async (req: Request, res: Response) => {
-    try{
-        // Stores the database collection to query
+type ListItemInput = z.infer<typeof itemSchema>;
+
+// ---------------------------------------------------------------------------
+// GET /api/list/
+// ---------------------------------------------------------------------------
+
+export const getList = async (
+    _req: Request,
+    res: Response<{ items: WithId<ListItemDocument>[] } | MessageResponse>
+): Promise<void> => {
+    try {
         const database = client.db("recipe_manager")
+        const listItems = database.collection<ListItemDocument>("list")
 
-        // Stores the recipes collection
-        const listItems = database.collection("list")
-
-        // Gets all the recipes
         const allListItems = await listItems.find().toArray()
 
-        // Returns a response with all the results
-        res.status(200).send({recipes: allListItems})
-    } catch (error) {
-        res.status(500).send({message: error})
+        res.status(200).json({ items: allListItems })
+    } catch (error: unknown) {
+        console.error('[getList] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const addListItem = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// POST /api/list/
+// ---------------------------------------------------------------------------
+
+export const addListItem = async (
+    req: Request,
+    res: Response<WithId<ListItemInput> | MessageResponse>
+): Promise<void> => {
     try {
         // Requires a logged-in user, same as addRecipe
         if (!req.session.userId) {
-            return res.status(401).send({message: "Not logged in"})
+            res.status(401).json({ message: "Not logged in" })
+            return
         }
 
         // Parses the result, with userId attached from the session
@@ -40,46 +59,52 @@ export const addListItem = async (req: Request, res: Response) => {
         })
 
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: result.error.issues[0]?.message ?? "Invalid request body" })
+            return
         }
 
         const database = client.db("recipe_manager")
-        const listItems = database.collection("list")
+        const listItems = database.collection<ListItemDocument>("list")
 
-        const newItem = {
-            ...result.data,
-        }
-
-        const insertResult = await listItems.insertOne(newItem)
+        const newItem: ListItemInput = { ...result.data }
+        const insertResult = await listItems.insertOne(newItem as ListItemDocument)
 
         res.status(201).json({ _id: insertResult.insertedId, ...newItem });
-    } catch (error) {
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[addListItem] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
 
-export const deleteListItem = async (req: Request, res: Response) => {
+// ---------------------------------------------------------------------------
+// DELETE /api/list/:id
+// ---------------------------------------------------------------------------
+
+export const deleteListItem = async (
+    req: Request<{ id: string }>,
+    res: Response<MessageResponse>
+): Promise<void> => {
     try {
-        // Parses the id
         const result = objectIdSchema.safeParse(req.params.id)
 
         if (!result.success) {
-            return res.status(400).send({message: result.error})
+            res.status(400).json({ message: "Invalid item ID format" })
+            return
         }
 
         const database = client.db("recipe_manager")
-        const listItems = database.collection("list")
+        const listItems = database.collection<ListItemDocument>("list")
 
-        const query = {_id: result.data}
-
+        const query = { _id: result.data }
         const deleteResult = await listItems.deleteOne(query)
 
         if (deleteResult.deletedCount === 1) {
-            res.status(200).send({message: "Item successfully deleted"})
+            res.status(200).json({ message: "Item successfully deleted" })
         } else {
-            res.status(404).send({message: "Item not found"})
+            res.status(404).json({ message: "Item not found" })
         }
-    } catch (error) {
-        res.status(500).send({message: error})
+    } catch (error: unknown) {
+        console.error('[deleteListItem] error:', error)
+        res.status(500).json({ message: error instanceof Error ? error.message : String(error) })
     }
 }
