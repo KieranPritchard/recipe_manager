@@ -11,10 +11,10 @@ export const getRecipes = async (req:Request, res:Response) => {
         // Stores the recipes collection
         const recipes = database.collection("recipes")
 
-        // Gets all of the recipes
+        // Gets all the recipes
         const allRecipes = await recipes.find().toArray()
 
-        // Returns a response with all of the results
+        // Returns a response with all the results
         res.status(200).send({recipes: allRecipes})
     } catch (error) {
         res.status(500).send({message: error})
