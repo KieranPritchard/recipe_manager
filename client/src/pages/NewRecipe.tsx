@@ -16,7 +16,7 @@ export default function NewRecipe():React.JSX.Element {
                 // Added leading slash for absolute route targeting
                 const response: AxiosResponse = await axios.get("/api/auth");
 
-                if (response.status === 200) {
+                if (response.status < 200 || response.status >= 300) {
                     console.log(response.data);
                 } else {
                     navigate("/login");

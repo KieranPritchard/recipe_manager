@@ -50,7 +50,7 @@ export default function Recipes():React.JSX.Element {
                 });
 
                 // Checks if the status is not 200
-                if (response.status !== 200) {
+                if (response.status < 200 || response.status >= 300) {
                     // Redirects the user to the login page
                     navigate("/login");
                     return;

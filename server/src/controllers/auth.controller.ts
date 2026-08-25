@@ -65,6 +65,7 @@ export const loginUser = async (req: Request, res: Response) => {
             user: { id: foundUser._id, displayName: foundUser.displayName, email: foundUser.email }
         })
     } catch (error: any) {
+        res.set('Cache-Control', 'no-store');
         res.status(500).send({ message: "Something went wrong, please try again" })
     }
 }
