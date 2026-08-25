@@ -1,18 +1,34 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import {type NavigateFunction, NavLink, useNavigate} from 'react-router-dom';
 import {
     LogOut, MenuIcon,
 } from 'lucide-react';
 import { useNavItems } from '../../hooks/NavItems';
+import axios from "axios";
 
 export const Sidebar: React.FC = ():React.JSX.Element => {
     // Stores the state of the sidebar
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
+    // Brings in a navigate method
+    const navigate:NavigateFunction = useNavigate()
+
     // Handler function to toggle the sidebar
     const toggleSidebar:() => void = ():void => {
         setIsCollapsed((prev:boolean):boolean => !prev);
     };
+
+    const handleLogout:() => void = async ():Promise<void> =>  {
+        try {
+            // A successful call (200 OK or 304 Not Modified) passes straight through
+            await axios.get("/api/auth/logout", { withCredentials: true });
+
+            navigate("/login")
+        } catch (error) {
+            // Unauthenticated (401/403) or network failure lands here
+            console.error("Logout failed:", error);
+        }
+    }
 
     const navItems = useNavItems();
 
@@ -70,7 +86,7 @@ export const Sidebar: React.FC = ():React.JSX.Element => {
             {/* Bottom Section: Profile or Logout */}
             <div className="border-t border-emerald-900/80 pt-4">
                 <button
-                    onClick={():void => console.log('Logout clicked')}
+                    onClick={handleLogout}
                     className="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-emerald-300/80 hover:bg-red-500/10 hover:text-red-400 transition-colors"
                 >
                     <LogOut size={22} className="shrink-0" />

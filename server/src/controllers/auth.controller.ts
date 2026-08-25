@@ -83,3 +83,18 @@ export const authenticateUser = async (req: Request, res:Response) => {
         res.status(500).send({ message: error instanceof Error ? error.message : String(error) })
     }
 }
+
+export const logout = (req: Request, res: Response) => {
+    // Destroy the session in the store
+    req.session.destroy((err) => {
+        if (err) {
+            return res.status(500).json({ message: 'Could not log out, please try again.' });
+        }
+
+        // Clear the session cookie from the browser
+        // Note: Default cookie name is 'connect.sid' unless customized in express-session config
+        res.clearCookie('connect.sid');
+
+        return res.status(200).json({ message: 'Session variable cleared' });
+    });
+};

@@ -34,18 +34,12 @@ export default function Recipe(): React.JSX.Element {
 
     // Use effect to check if the user is logged in based on backend.
     useEffect((): void => {
-        // Defines the check user function
-        const checkUser:() => Promise<void> = async (): Promise<void> => {
+        const checkUser:()=>Promise<void> = async (): Promise<void> => {
             try {
-                // Added leading slash for absolute route targeting
-                const response: AxiosResponse = await axios.get("/api/auth");
-
-                if (response.status < 200 || response.status >= 300) {
-                    console.log(response.data);
-                } else {
-                    navigate("/login");
-                }
+                // A successful call (200 OK or 304 Not Modified) passes straight through
+                await axios.get("/api/auth", { withCredentials: true });
             } catch (error) {
+                // Unauthenticated (401/403) or network failure lands here
                 console.error("Authentication failed:", error);
                 navigate("/login");
             }
@@ -71,7 +65,7 @@ export default function Recipe(): React.JSX.Element {
 
         // Checks if there is an id
         if (id) {
-            getRecipeFromApi();
+            getRecipeFromApi().then(():void => {});
         }
     }, [id, navigate]);
 

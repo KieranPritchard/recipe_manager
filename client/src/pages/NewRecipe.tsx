@@ -1,7 +1,7 @@
 import { Sidebar } from "../components/ui/Sidebar";
 import { RecipeForm } from "../components/forms/RecipeForm";
 import {type NavigateFunction, useNavigate} from "react-router-dom";
-import axios, {type AxiosResponse} from "axios";
+import axios from "axios";
 import React, { useEffect } from "react";
 
 export default function NewRecipe():React.JSX.Element {
@@ -10,18 +10,12 @@ export default function NewRecipe():React.JSX.Element {
 
     // Use effect to check if the user is logged in based on backend
     useEffect((): void => {
-        // Defines the check user function
-        const checkUser:() => Promise<void> = async (): Promise<void> => {
+        const checkUser:()=>Promise<void> = async (): Promise<void> => {
             try {
-                // Added leading slash for absolute route targeting
-                const response: AxiosResponse = await axios.get("/api/auth");
-
-                if (response.status < 200 || response.status >= 300) {
-                    console.log(response.data);
-                } else {
-                    navigate("/login");
-                }
+                // A successful call (200 OK or 304 Not Modified) passes straight through
+                await axios.get("/api/auth", { withCredentials: true });
             } catch (error) {
+                // Unauthenticated (401/403) or network failure lands here
                 console.error("Authentication failed:", error);
                 navigate("/login");
             }

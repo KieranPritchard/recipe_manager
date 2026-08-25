@@ -8,7 +8,7 @@ import axios, {type AxiosResponse} from "axios";
 export default function Recipes():React.JSX.Element {
     // State to store the recipes and current user
     const [currentRecipes, setCurrentRecipes] = useState<Recipe[]>([]);
-    const [currentUserId, setCurrentUserId] = useState<number>()
+    const [currentUserId, setCurrentUserId] = useState<string>()
 
     // Brings in a navigation method
     const navigate:NavigateFunction = useNavigate();
@@ -16,14 +16,17 @@ export default function Recipes():React.JSX.Element {
     // Use effect to check if the user function is working
     useEffect((): void => {
         // Defines the check user function
-        const checkUser:() => Promise<void> = async (): Promise<void> => {
+        const checkUser: () => Promise<void> = async (): Promise<void> => {
             try {
                 // Added leading slash for absolute route targeting
-                const response: AxiosResponse = await axios.get("/api/auth");
+                const response: AxiosResponse<{ userId: string }> = await axios.get("/api/auth", {
+                    withCredentials: true,
+                });
 
                 if (response.status === 200) {
                     setCurrentUserId(response.data.userId);
                 } else {
+                    setCurrentUserId(undefined);
                     navigate("/login");
                 }
             } catch (error) {
@@ -33,7 +36,7 @@ export default function Recipes():React.JSX.Element {
             }
         };
 
-        checkUser().then(():void => {});
+        checkUser().then((): void => {});
     }, [navigate]);
 
     // Use effect to load in the recipes from the database
