@@ -88,8 +88,8 @@ export const loginUser = async (req: Request, res: Response<{ message: string; u
 export const authenticateUser = async (req: Request, res: Response<{ authenticated: true; userId: string; username: string } | { authenticated: false; message: string }>): Promise<void> => {
     try {
         // Checks session authentication status
-        if (req.session && req.session.userId) {
-            res.status(200).json({ authenticated: true, userId: req.session.userId, username: req.session.username });
+        if (req.session && req.session.userId && req.session.username) {
+            res.status(200).json({ authenticated: true, userId: req.session.userId, username: req.session.username, });
         } else {
             res.status(401).json({ authenticated: false, message: "Not authenticated" });
         }
