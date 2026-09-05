@@ -4,10 +4,10 @@ import { client} from './config/db.js';
 
 const PORT = process.env.PORT || 5000;
 
-async function start() {
+async function start():Promise<void> {
     try {
         await client.connect()
-        app.listen(PORT, () => {
+        app.listen(PORT, ():void => {
             console.log(`Server running on port ${PORT}`);
         });
     } catch (err) {
