@@ -42,18 +42,30 @@ export function FormProvider<
         } as z.infer<TSchema>));
     };
 
+    // Helper function to extract shape from ZodObject or wrapped schemas (e.g. .refine())
+    const getShape = (s: unknown): Record<string, z.ZodTypeAny> | null => {
+        if (!s || typeof s !== 'object') return null;
+        if (s instanceof z.ZodObject) return s.shape as Record<string, z.ZodTypeAny>;
+        if ('shape' in s && typeof (s as { shape: unknown }).shape === 'object') {
+            return (s as { shape: Record<string, z.ZodTypeAny> }).shape;
+        }
+        if ('innerType' in s && typeof (s as { innerType: () => unknown }).innerType === 'function') {
+            return getShape((s as { innerType: () => unknown }).innerType());
+        }
+        if ('_def' in s && typeof (s as { _def: Record<string, unknown> })._def === 'object') {
+            const def = (s as { _def: Record<string, unknown> })._def;
+            if (def.schema) return getShape(def.schema);
+            if (def.innerType) return getShape(def.innerType);
+        }
+        return null;
+    };
+
     // Handler function to validate field
     const validateField = (name: keyof TData & string, value: unknown): string | null => {
-        // Safeguard check if schema is an object schema
-        if (!(schema instanceof z.ZodObject)) {
-            // Returns null otherwise
-            return null;
-        }
+        const shape = getShape(schema);
+        if (!shape) return null;
 
-        // schema.shape is typed safely by Zod
-        const fieldSchema = schema.shape[name] as z.ZodTypeAny | undefined;
-
-        // Checks if there is not a schema
+        const fieldSchema = shape[name] as z.ZodTypeAny | undefined;
         if (!fieldSchema) return null;
 
         // Parses the result

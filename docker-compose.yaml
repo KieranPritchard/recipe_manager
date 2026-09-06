@@ -13,16 +13,17 @@ services:
       - db:/data/db
       - configdb:/data/configdb
       - mongot:/data/mongot
+    command: ["mongod", "--quiet"]
     healthcheck:
       test: >
         mongosh --quiet
         -u ${MONGO_USER:-user} -p ${MONGO_PASS:-pass}
         --authenticationDatabase admin
         --eval "db.adminCommand('ping')"
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 30
-      start_period: 120s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   client:
@@ -45,8 +46,9 @@ services:
       - "3000:3000"
     environment:
       - CONN_STRING=mongodb://${MONGO_USER:-user}:${MONGO_PASS:-pass}@mongodb:27017/?authSource=admin
+      - CLIENT_URL=${CLIENT_URL:-http://localhost:5173}
       - MONGO_HOST=mongodb
-      - SESSION_SECRET=${SESSION_SECRET}
+      - SESSION_SECRET=${SESSION_SECRET:-0d6d63d47df37e1faa843214ab59803b051201d962e6d2760f4f4c9a71dc10b7df97e39f4bd33de4ed0fe9f90d8b6ae856f395bea094505b43d4efb2311f564e}
       - MONGO_PORT=27017
       - MONGO_USER=${MONGO_USER:-user}
       - MONGO_PASS=${MONGO_PASS:-pass}

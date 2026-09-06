@@ -35,7 +35,16 @@ export default function NewRecipe():React.JSX.Element {
                             Add a new recipe to your book.
                         </p>
                     </div>
-                    <RecipeForm />
+                    <RecipeForm
+                        onSuccess={(data: unknown) => {
+                            const recipe = data as { _id?: string } | undefined;
+                            if (recipe?._id) {
+                                navigate(`/recipes/${recipe._id}`);
+                            } else {
+                                navigate("/recipes");
+                            }
+                        }}
+                    />
                 </div>
             </main>
         </div>

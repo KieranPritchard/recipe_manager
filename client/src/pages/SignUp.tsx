@@ -2,16 +2,18 @@ import { FormProvider } from "../context/FormContext";
 import * as z from "zod"
 import { passwordSchema } from "../schemas/password.schema";
 import SignUpForm from "../components/auth/signup/SignUpForm";
-import {ZodObject} from "zod";
 import React from "react"
 
-// Defines the schema to be used for logging in
-const signUpSchema:ZodObject = z.object({
+// Defines the schema to be used for signing up
+const signUpSchema = z.object({
     email: z.email(),
     displayName: z.string().min(1),
     password: passwordSchema,
     confirmPassword: passwordSchema
-}).refine(data => data.password === data.confirmPassword)
+}).refine(data => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"]
+})
 
 export default function SignUp():React.JSX.Element {
     return (

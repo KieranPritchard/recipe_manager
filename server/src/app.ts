@@ -15,12 +15,13 @@ import cors from 'cors';
 import routes from "./routes/index.js";
 
 const app: Application = express();
-app.use(cors({ credentials: true, origin: process.env.CLIENT_URL }));
+const clientUrl: string = process.env.CLIENT_URL || 'http://localhost:5173';
+app.use(cors({ credentials: true, origin: clientUrl }));
 app.use(express.json());
 
 // Loads the .env file from the same folder as this file
 const conn_string: string = process.env.CONN_STRING ?? ""
-let session_secret:string = process.env.SESSION_SECRET ?? ""
+let session_secret: string = process.env.SESSION_SECRET || ""
 
 // Guards against a missing/misloaded .env so the error is obvious, not buried in a mongodb stack trace
 if (!conn_string) {
@@ -35,11 +36,11 @@ if (!session_secret) {
 
 // Sets up the session store, must be registered BEFORE any routes that read/write req.session
 app.use(session({
-    secret: process.env.SESSION_SECRET ?? session_secret,
+    secret: session_secret,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
-        mongoUrl: process.env.CONN_STRING ?? "",
+        mongoUrl: conn_string,
         collectionName: 'sessions',
         ttl: 60 * 60 * 24,
     }),

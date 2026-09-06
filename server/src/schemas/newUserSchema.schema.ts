@@ -7,4 +7,7 @@ export const NewUserSchema = z.object({
     displayName: z.string().min(1),
     password: passwordSchema,
     confirmPassword: passwordSchema.optional()
-}).refine(data => data.password === data.confirmPassword)
+}).refine(data => !data.confirmPassword || data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"]
+})

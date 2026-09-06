@@ -17,7 +17,7 @@ interface DynamicFormContextType<TItem extends Record<string, unknown>> {
 // Factory that builds a Provider + hook pair locked to one item schema,
 // same reasoning as the static form: keeps the generic and the schema
 // from ever drifting apart
-export function createDynamicFormContext<TItemSchema extends z.ZodObject<any>>(
+export function createDynamicFormContext<TItemSchema extends z.ZodObject<z.ZodRawShape>>(
     itemSchema: TItemSchema
 ) {
     type TItem = z.infer<TItemSchema>;
@@ -66,7 +66,7 @@ export function createDynamicFormContext<TItemSchema extends z.ZodObject<any>>(
 
         // Validates a single field against the item schema's shape
         const validateField = (name: keyof TItem & string, value: unknown) => {
-            const fieldSchema = itemSchema.shape?.[name];
+            const fieldSchema = itemSchema.shape?.[name] as z.ZodTypeAny | undefined;
             if (!fieldSchema) return null;
 
             const result = fieldSchema.safeParse(value);

@@ -117,7 +117,7 @@ export default function List(): React.JSX.Element {
                 return;
             }
 
-            setListItems(response.data.recipes ?? []);
+            setListItems(response.data.items ?? []);
         } catch (error) {
             console.log(error);
         }

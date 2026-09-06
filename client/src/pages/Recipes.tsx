@@ -103,7 +103,15 @@ export default function Recipes():React.JSX.Element {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 mt-3 gap-2 w-full">
-                    {currentRecipes.map(currentRecipe => <RecipeCard recipe={currentRecipe} />)}
+                    {currentRecipes.map(currentRecipe => (
+                        <RecipeCard
+                            key={currentRecipe._id}
+                            recipe={currentRecipe}
+                            onDelete={(deletedId: string) => {
+                                setCurrentRecipes(prev => prev.filter(r => r._id !== deletedId));
+                            }}
+                        />
+                    ))}
                 </div>
             </main>
         </div>

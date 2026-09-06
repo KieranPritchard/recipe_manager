@@ -21,9 +21,10 @@ export interface Recipe {
 // Stores the props for the recipe cards
 interface RecipeCardProps {
     recipe: Recipe;
+    onDelete?: (id: string) => void;
 }
 
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, onDelete }: RecipeCardProps) {
     // State for the modal
     const [isOpen, setIsOpen] = useState(false)
 
@@ -40,23 +41,20 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
     const handleDelete:()=>void = async ():Promise<void> => {
         try{
             // Sends a delete request to axios
-            const response:AxiosResponse = await axios.delete(`/api/recipes/${recipe._id}`)
+            const response:AxiosResponse = await axios.delete(`/api/recipes/${recipe._id}`, {
+                withCredentials: true
+            })
 
             // Checks for the correct status code
-            // Checks if the status is 200 for authenticated
-            if (response.status !== 200) {
-                // Logs the error to the console
-                console.log(response)
+            if (response.status === 200) {
+                onDelete?.(recipe._id);
             }
-
-            // Redirects the users
-            navigate("/recipes")
 
             // Closes the modal
             setIsOpen(false)
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                console.error('Login failed:', error.response?.data?.message ?? error.message);
+                console.error('Delete recipe failed:', error.response?.data?.message ?? error.message);
             } else {
                 console.error('Unexpected error:', error);
             }

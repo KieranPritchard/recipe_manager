@@ -2,11 +2,10 @@ import LoginForm from "../components/auth/login/LoginForm";
 import { FormProvider } from "../context/FormContext";
 import * as z from "zod"
 import { passwordSchema } from "../schemas/password.schema";
-import {ZodObject} from "zod";
 import React from "react";
 
 // Defines the schema to be used for logging in
-const loginSchema:ZodObject = z.object({
+const loginSchema = z.object({
     email: z.email(),
     password: passwordSchema
 })

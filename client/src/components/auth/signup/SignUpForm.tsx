@@ -52,7 +52,7 @@ export default function SignUpForm() {
                 <FormField name="email" label="Email Address" type="email" />
                 <FormField name="displayName" label="Display Name" type="text" />
                 <FormField name="password" label="Password" type="password" />
-                <FormField name="confirmPassword" label="Password" type="password" />
+                <FormField name="confirmPassword" label="Confirm Password" type="password" />
             </div>
 
             {/* Button to allow for the user to submit the data */}

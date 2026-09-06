@@ -2,11 +2,10 @@ import { FormProvider } from "../context/FormContext";
 import * as z from "zod";
 import { passwordSchema } from "../schemas/password.schema";
 import ForgotPasswordForm from "../components/auth/forgot-password/ForgotPasswordForm";
-import { ZodObject } from "zod";
 import React from "react";
 
 // Schema for resetting a password — mirrors the server-side ResetPasswordSchema
-const forgotPasswordSchema: ZodObject = z.object({
+const forgotPasswordSchema = z.object({
     email: z.email(),
     password: passwordSchema,
     confirmPassword: passwordSchema
